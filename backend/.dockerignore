@@ -1,0 +1,43 @@
+# Git
+.git
+.gitignore
+
+# Node
+node_modules
+npm-debug.log
+.DS_Store
+
+# Python
+__pycache__
+*.py[cod]
+*$py.class
+*.so
+.Python
+env
+venv
+.venv
+*.egg-info
+dist
+build
+
+# IDE
+.idea
+.vscode
+*.swp
+*.swo
+
+# Test
+.coverage
+htmlcov
+.pytest_cache
+.tox
+
+# Docs
+*.md
+docs
+
+# Misc
+.env.local
+.env.*.local
+*.log
+*.tmp

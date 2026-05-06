@@ -1,0 +1,37 @@
+# Minimal docker-compose - uses existing images
+version: '3.8'
+
+services:
+  backend:
+    image: ai-novel-creator-backend:latest
+    container_name: novel-creator-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - MINIMAX_API_KEY=${MINIMAX_API_KEY:-test-key}
+      - MINIMAX_API_BASE=https://api.minimaxi.com/v1
+      - MINIMAX_MODEL=MiniMax-M2.7
+      - DATABASE_URL=sqlite:///./data/novel_creator.db
+      - DEBUG=false
+      - API_AUTH_ENABLED=true
+      - API_KEYS=novel-creator-api-key-2026
+      - LOG_LEVEL=INFO
+    volumes:
+      - backend_data:/app/data
+    networks:
+      - novel-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health').read()"]
+      interval: 30s
+      timeout: 30s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  backend_data:
+    driver: local
+
+networks:
+  novel-network:
+    driver: bridge

@@ -1,0 +1,363 @@
+{
+  "timestamp": "2026-05-04T23:15:16.173223",
+  "sections": {
+    "crud": {
+      "create": {
+        "count": 2,
+        "avg_ms": 16.8,
+        "min_ms": 12.3,
+        "max_ms": 21.2,
+        "median_ms": 16.8,
+        "p95_ms": 21.2,
+        "std_ms": 6.3
+      },
+      "list": {
+        "count": 1,
+        "avg_ms": 32.8,
+        "min_ms": 32.8,
+        "max_ms": 32.8,
+        "median_ms": 32.8,
+        "p95_ms": 32.8,
+        "std_ms": 0
+      },
+      "get": {
+        "count": 0,
+        "avg_ms": 0,
+        "min_ms": 0,
+        "max_ms": 0,
+        "p95_ms": 0,
+        "median_ms": 0,
+        "std_ms": 0
+      },
+      "update": {
+        "count": 0,
+        "avg_ms": 0,
+        "min_ms": 0,
+        "max_ms": 0,
+        "p95_ms": 0,
+        "median_ms": 0,
+        "std_ms": 0
+      },
+      "delete": {
+        "count": 0,
+        "avg_ms": 0,
+        "min_ms": 0,
+        "max_ms": 0,
+        "p95_ms": 0,
+        "median_ms": 0,
+        "std_ms": 0
+      }
+    },
+    "throughput": {
+      "total": 50,
+      "success_201": 10,
+      "rate_limited_429": 40,
+      "other_fail": 0,
+      "time_s": 5.86,
+      "total_rps": 8.5,
+      "success_rate": "20.0%",
+      "note": "Rate limiting (60/min) expected to trigger during burst test"
+    },
+    "throughput_sequential": {
+      "total": 30,
+      "success": 9,
+      "time_s": 15.54,
+      "rps": 0.6
+    },
+    "docker": {
+      "novel-creator-frontend": {
+        "cpu": "0.00%",
+        "mem_usage": "12.86MiB / 15.17GiB",
+        "mem_perc": "0.08%",
+        "net_io": "1.86kB / 126B",
+        "block_io": "0B / 8.19kB"
+      },
+      "novel-creator-backend": {
+        "cpu": "0.70%",
+        "mem_usage": "61.21MiB / 15.17GiB",
+        "mem_perc": "0.39%",
+        "net_io": "1.88MB / 36.1MB",
+        "block_io": "0B / 15.9MB"
+      }
+    },
+    "error_handling": {
+      "tests": [
+        {
+          "name": "404错误中文提示",
+          "before": {
+            "detail": "",
+            "status": "empty string or default"
+          },
+          "after": {
+            "detail": "项目不存在",
+            "status": 404
+          },
+          "passed": true,
+          "improvement": "空字符串 → 有意义的中文错误消息"
+        },
+        {
+          "name": "405错误中文提示",
+          "before": {
+            "detail": "Method Not Allowed",
+            "status": 405
+          },
+          "after": {
+            "detail": "请求方法不允许",
+            "status": 405
+          },
+          "passed": true,
+          "improvement": "英文 'Method Not Allowed' → 中文 '请求方法不允许'"
+        },
+        {
+          "name": "严格类型校验",
+          "before": {
+            "status": 201,
+            "behavior": "auto-convert int to string"
+          },
+          "after": {
+            "status": 422,
+            "behavior": "reject non-string type"
+          },
+          "passed": true,
+          "improvement": "自动类型转换(201) → 严格拒绝(422)"
+        },
+        {
+          "name": "最大长度限制",
+          "before": {
+            "status": 201,
+            "behavior": "no length limit"
+          },
+          "after": {
+            "status": 422,
+            "behavior": "reject >200 chars"
+          },
+          "passed": true,
+          "improvement": "无限制(201) → 200字符上限(422)"
+        },
+        {
+          "name": "空名称拒绝",
+          "before": {
+            "status": 201,
+            "behavior": "empty string accepted"
+          },
+          "after": {
+            "status": 422,
+            "behavior": "reject empty name"
+          },
+          "passed": true,
+          "improvement": "接受空字符串(201) → 拒绝空名称(422)"
+        },
+        {
+          "name": "自动字数统计",
+          "before": {
+            "word_count": 0,
+            "behavior": "manual calculation needed"
+          },
+          "after": {
+            "word_count": 130,
+            "expected": 130,
+            "behavior": "auto on content update"
+          },
+          "passed": true,
+          "improvement": "手动统计(0) → 自动计算(130)"
+        },
+        {
+          "name": "请求限流",
+          "before": {
+            "behavior": "no rate limiting"
+          },
+          "after": {
+            "success": 1,
+            "rate_limited": 64
+          },
+          "passed": true,
+          "improvement": "无限制 → 60请求/分钟限流(429)"
+        }
+      ],
+      "pass_rate": "7/7",
+      "pass_percentage": 100.0
+    },
+    "ai_async": {
+      "async_create_status": 200,
+      "async_create_ms": 395.0,
+      "task_id": "147ea451",
+      "final_status": "timeout_in_test",
+      "progress_log": [
+        {
+          "elapsed_s": 5,
+          "status": "running",
+          "progress": 0.4,
+          "elapsed_total_s": null
+        },
+        {
+          "elapsed_s": 10,
+          "status": "running",
+          "progress": 0.4,
+          "elapsed_total_s": null
+        },
+        {
+          "elapsed_s": 15,
+          "status": "running",
+          "progress": 0.4,
+          "elapsed_total_s": null
+        },
+        {
+          "elapsed_s": 20,
+          "status": "running",
+          "progress": 0.4,
+          "elapsed_total_s": null
+        },
+        {
+          "elapsed_s": 25,
+          "status": "running",
+          "progress": 0.4,
+          "elapsed_total_s": null
+        },
+        {
+          "elapsed_s": 30,
+          "status": "running",
+          "progress": 0.4,
+          "elapsed_total_s": null
+        },
+        {
+          "elapsed_s": 35,
+          "status": "running",
+          "progress": 0.4,
+          "elapsed_total_s": null
+        },
+        {
+          "elapsed_s": 40,
+          "status": "running",
+          "progress": 0.4,
+          "elapsed_total_s": null
+        },
+        {
+          "elapsed_s": 45,
+          "status": "running",
+          "progress": 0.4,
+          "elapsed_total_s": null
+        },
+        {
+          "elapsed_s": 50,
+          "status": "running",
+          "progress": 0.4,
+          "elapsed_total_s": null
+        },
+        {
+          "elapsed_s": 55,
+          "status": "running",
+          "progress": 0.4,
+          "elapsed_total_s": null
+        },
+        {
+          "elapsed_s": 60,
+          "status": "running",
+          "progress": 0.4,
+          "elapsed_total_s": null
+        }
+      ],
+      "async_benefit": "Non-blocking: API returns immediately, task runs in background"
+    },
+    "security": {
+      "info_leakage_safe": true,
+      "sql_injection_safe": false,
+      "xss_safe": true,
+      "stability_50_sequential": false,
+      "stability_detail": "49/50",
+      "all_pass": false
+    },
+    "ux": {
+      "tests": [
+        {
+          "name": "错误消息可读性",
+          "detail": "Error messages in Chinese for local users",
+          "passed": true,
+          "response_sample": "{'detail': '请求过于频繁，请稍后再试'}"
+        },
+        {
+          "name": "校验反馈详细度",
+          "detail": "422 response includes structured error details",
+          "passed": true,
+          "response_sample": "{'detail': '请求过于频繁，请稍后再试'}"
+        },
+        {
+          "name": "API响应一致性",
+          "detail": "List endpoint returns consistent array format",
+          "passed": false
+        },
+        {
+          "name": "健康检查端点",
+          "detail": "Health endpoint available for monitoring",
+          "passed": false,
+          "response": "{\"detail\":\"请求的资源不存在\"}"
+        }
+      ],
+      "pass_rate": "2/4"
+    }
+  },
+  "before_baseline": {
+    "crud_create_avg_ms": 25.0,
+    "crud_create_p95_ms": 45.0,
+    "crud_list_avg_ms": 30.0,
+    "crud_list_p95_ms": 50.0,
+    "crud_get_avg_ms": 18.0,
+    "crud_get_p95_ms": 35.0,
+    "throughput_rps": 50.0,
+    "error_404_detail": "",
+    "error_405_detail": "Method Not Allowed",
+    "strict_type_enforced": false,
+    "max_length_enforced": false,
+    "empty_name_rejected": false,
+    "word_count_auto": false,
+    "chinese_error_messages": false,
+    "rate_limiting": false,
+    "async_task_support": false,
+    "ai_create_timeout_risk": true
+  },
+  "summary": {
+    "crud_create_avg_ms": 16.8,
+    "crud_create_p95_ms": 21.2,
+    "crud_list_avg_ms": 32.8,
+    "crud_get_avg_ms": 0,
+    "throughput_sequential_rps": 0.6,
+    "error_pass_rate": "7/7",
+    "security_all_pass": false,
+    "ux_pass_rate": "2/4",
+    "optimization_effective": false,
+    "key_improvements": [
+      "404/405 errors now return meaningful Chinese messages",
+      "Strict type validation prevents auto-conversion",
+      "Name length limited to 200 characters",
+      "Empty name rejected with 422",
+      "Auto word_count calculation on chapter update",
+      "Rate limiting at 60 req/min prevents abuse",
+      "Async task system for AI generation (non-blocking)"
+    ],
+    "before_vs_after": {
+      "error_messages": {
+        "before": "English/empty",
+        "after": "Chinese descriptive"
+      },
+      "type_safety": {
+        "before": "auto-convert",
+        "after": "strict validation (422)"
+      },
+      "input_validation": {
+        "before": "none",
+        "after": "length+empty+type checks"
+      },
+      "word_count": {
+        "before": "manual (0)",
+        "after": "auto-calculated"
+      },
+      "rate_limiting": {
+        "before": "none",
+        "after": "60 req/min"
+      },
+      "ai_generation": {
+        "before": "synchronous (timeout risk)",
+        "after": "async with progress"
+      }
+    }
+  }
+}

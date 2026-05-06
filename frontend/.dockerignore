@@ -1,0 +1,32 @@
+# Git
+.git
+.gitignore
+
+# Node
+node_modules
+npm-debug.log
+.DS_Store
+
+# Build
+dist
+
+# IDE
+.idea
+.vscode
+*.swp
+*.swo
+
+# Test
+*.test.ts
+*.test.tsx
+*.spec.ts
+*.spec.tsx
+
+# Docs
+*.md
+
+# Misc
+.env.local
+.env.*.local
+*.log
+*.tmp

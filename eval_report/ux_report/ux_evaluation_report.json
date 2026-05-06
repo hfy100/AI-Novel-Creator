@@ -1,0 +1,952 @@
+{
+  "meta": {
+    "timestamp": "2026-05-05T09:20:22.985023",
+    "tester": "UX Automated Test Framework",
+    "version": "1.0",
+    "personas": [
+      {
+        "id": "P1",
+        "name": "小雨",
+        "type": "novice",
+        "description": "文学爱好者，首次使用AI写作工具，期望简单直观的操作流程",
+        "tech_level": "basic",
+        "goals": [
+          "快速创作一篇短篇科幻小说",
+          "体验AI辅助创作的乐趣"
+        ],
+        "expectations": [
+          "界面简洁易懂",
+          "有清晰的操作引导",
+          "能看到创作成果"
+        ]
+      },
+      {
+        "id": "P2",
+        "name": "陈作家",
+        "type": "experienced",
+        "description": "有多年网文创作经验的作者，需要精细控制角色和剧情",
+        "tech_level": "intermediate",
+        "goals": [
+          "管理多部作品",
+          "精细调整角色设定",
+          "控制章节结构和字数"
+        ],
+        "expectations": [
+          "强大的编辑功能",
+          "版本管理",
+          "批量操作",
+          "导出多种格式"
+        ]
+      }
+    ],
+    "journey_scenarios": [
+      {
+        "id": "J1",
+        "name": "完整创作流程",
+        "steps": [
+          "创建项目 → 设定世界观 → 创建角色 → 生成对话 → 编辑内容 → 导出作品"
+        ],
+        "persona": "P1"
+      },
+      {
+        "id": "J2",
+        "name": "多项目管理",
+        "steps": [
+          "创建多个项目 → 搜索项目 → 查看各项目状态 → 管理章节"
+        ],
+        "persona": "P2"
+      },
+      {
+        "id": "J3",
+        "name": "深度编辑流程",
+        "steps": [
+          "查看已有内容 → 修改章节 → AI润色 → 对比版本 → 导出"
+        ],
+        "persona": "P2"
+      }
+    ]
+  },
+  "tests": {
+    "persistence": [
+      {
+        "test_id": "T1.1",
+        "test_name": "项目数据持久化",
+        "status": "PASS",
+        "details": "项目创建后重新获取: name=persistence_test_1, genre=scifi",
+        "severity": "info",
+        "timestamp": "2026-05-05T09:20:23.319926",
+        "persona": "P1"
+      },
+      {
+        "test_id": "T1.2",
+        "test_name": "角色数据持久化",
+        "status": "PASS",
+        "details": "角色创建后重新获取: name=持久化测试角色, role=主角",
+        "severity": "info",
+        "timestamp": "2026-05-05T09:20:23.589371",
+        "persona": "P1"
+      },
+      {
+        "test_id": "T1.3",
+        "test_name": "章节内容持久化",
+        "status": "PASS",
+        "details": "章节内容保存并恢复成功, word_count=210",
+        "severity": "info",
+        "timestamp": "2026-05-05T09:20:24.006970",
+        "persona": "P2"
+      },
+      {
+        "test_id": "T1.4",
+        "test_name": "自动保存功能",
+        "status": "FAIL",
+        "details": "后端无自动保存端点。前端Edit页面保存按钮未调用任何API，仅更新本地state。",
+        "severity": "critical",
+        "timestamp": "2026-05-05T09:20:24.006970",
+        "persona": "P1",
+        "journey": "J1"
+      },
+      {
+        "test_id": "T1.5",
+        "test_name": "中断恢复能力",
+        "status": "FAIL",
+        "details": "无草稿恢复机制。ContextManager和MemoryManager为内存存储，Docker重启后全部丢失。后端无crash recovery机制。",
+        "severity": "high",
+        "timestamp": "2026-05-05T09:20:24.006970",
+        "persona": "P2"
+      },
+      {
+        "test_id": "T1.6",
+        "test_name": "AI生成世界观持久化",
+        "status": "WARN",
+        "details": "AI生成的world_setting仅存储在内存ContextManager中，未自动写回数据库project.world_setting字段。需手动保存才持久化。",
+        "severity": "high",
+        "timestamp": "2026-05-05T09:20:24.006970",
+        "persona": "P1",
+        "journey": "J1"
+      }
+    ],
+    "management": [
+      {
+        "test_id": "T2.1",
+        "test_name": "项目列表可见性",
+        "status": "PASS",
+        "details": "成功获取项目列表: 100 items shown, total=461",
+        "severity": "info",
+        "timestamp": "2026-05-05T09:20:25.533075",
+        "persona": "P2"
+      },
+      {
+        "test_id": "T2.2",
+        "test_name": "分页功能",
+        "status": "PASS",
+        "details": "分页: total=461, items_count=2",
+        "severity": "info",
+        "timestamp": "2026-05-05T09:20:25.671203",
+        "persona": "P2",
+        "journey": "J2"
+      },
+      {
+        "test_id": "T2.2b",
+        "test_name": "项目搜索功能",
+        "status": "FAIL",
+        "details": "后端无搜索/筛选端点。GET /projects仅支持skip/limit分页，不支持按名称、类型、状态搜索。",
+        "severity": "high",
+        "timestamp": "2026-05-05T09:20:25.671203",
+        "persona": "P2"
+      },
+      {
+        "test_id": "T2.3",
+        "test_name": "项目分类组织",
+        "status": "FAIL",
+        "details": "无项目分类、标签或收藏功能。项目仅有genre和theme字段，无folder/tag/bookmark机制。",
+        "severity": "medium",
+        "timestamp": "2026-05-05T09:20:25.671203",
+        "persona": "P2"
+      },
+      {
+        "test_id": "T2.4",
+        "test_name": "项目状态更新",
+        "status": "PASS",
+        "details": "状态更新: draft → writing, project=管理测试_fantasy_0",
+        "severity": "info",
+        "timestamp": "2026-05-05T09:20:25.827954",
+        "persona": "P2"
+      },
+      {
+        "test_id": "T2.5",
+        "test_name": "章节列表展示",
+        "status": "PASS",
+        "details": "项目490的章节列表: 0 chapters",
+        "severity": "info",
+        "timestamp": "2026-05-05T09:20:25.975959",
+        "persona": "P1"
+      },
+      {
+        "test_id": "T2.6",
+        "test_name": "完整作品概览",
+        "status": "FAIL",
+        "details": "无作品总览页面。用户无法在一个视图中看到小说的整体结构（总字数、章节目录、完成进度等）。",
+        "severity": "high",
+        "timestamp": "2026-05-05T09:20:25.976965",
+        "persona": "P1"
+      }
+    ],
+    "editing": [
+      {
+        "test_id": "T3.1",
+        "test_name": "章节内容修改",
+        "status": "PASS",
+        "details": "内容修改成功: word_count=18",
+        "severity": "info",
+        "timestamp": "2026-05-05T09:20:26.421753",
+        "persona": "P2"
+      },
+      {
+        "test_id": "T3.2",
+        "test_name": "角色信息修改",
+        "status": "PASS",
+        "details": "角色修改成功: role=主角",
+        "severity": "info",
+        "timestamp": "2026-05-05T09:20:26.733483",
+        "persona": "P2"
+      },
+      {
+        "test_id": "T3.3",
+        "test_name": "AI润色/反馈功能",
+        "status": "FAIL",
+        "details": "Edit页面4个AI功能按钮(AI优化、润色文笔、检查一致性、扩展内容)均为'即将上线'占位符，未连接后端Agent。",
+        "severity": "high",
+        "timestamp": "2026-05-05T09:20:26.733483",
+        "persona": "P1",
+        "journey": "J3"
+      },
+      {
+        "test_id": "T3.4",
+        "test_name": "版本历史功能",
+        "status": "FAIL",
+        "details": "无版本历史功能。后端Chapter模型无version字段，无历史记录表。用户无法回溯到之前的版本。",
+        "severity": "high",
+        "timestamp": "2026-05-05T09:20:26.733483",
+        "persona": "P2",
+        "journey": "J3"
+      },
+      {
+        "test_id": "T3.5",
+        "test_name": "章节排序",
+        "status": "PASS",
+        "details": "章节自动排序: ch1.order=1, ch2.order=2, ch3.order=3",
+        "severity": "info",
+        "timestamp": "2026-05-05T09:20:27.179213",
+        "persona": "P2"
+      },
+      {
+        "test_id": "T3.5b",
+        "test_name": "章节手动重排序",
+        "status": "FAIL",
+        "details": "无法手动调整章节顺序。后端Chapter有order字段但无swap/reorder端点。",
+        "severity": "medium",
+        "timestamp": "2026-05-05T09:20:27.179213",
+        "persona": "P2"
+      },
+      {
+        "test_id": "T3.6",
+        "test_name": "章节删除",
+        "status": "PASS",
+        "details": "章节删除成功，后续获取返回404",
+        "severity": "info",
+        "timestamp": "2026-05-05T09:20:27.628019",
+        "persona": "P2"
+      },
+      {
+        "test_id": "T3.7",
+        "test_name": "一键生成小说",
+        "status": "INFO",
+        "details": "后端有POST /content/generate-novel端点支持端到端小说生成，但前端无触发入口。用户必须通过API调用。",
+        "severity": "high",
+        "timestamp": "2026-05-05T09:20:27.629025",
+        "persona": "P1",
+        "journey": "J1"
+      }
+    ],
+    "ui_ux": [
+      {
+        "test_id": "T4.1",
+        "test_name": "路由完整性",
+        "status": "FAIL",
+        "details": "角色管理页面(/project/:id/characters)无路由定义，Project页面Step 2按钮导航到404。无全局404页面。",
+        "severity": "high",
+        "timestamp": "2026-05-05T09:20:27.629025",
+        "persona": "P1"
+      },
+      {
+        "test_id": "T4.2",
+        "test_name": "Header新建项目按钮",
+        "status": "FAIL",
+        "details": "App.tsx Header中的'新建项目'按钮无onClick事件处理。点击无反应。",
+        "severity": "medium",
+        "timestamp": "2026-05-05T09:20:27.629025",
+        "persona": "P1"
+      },
+      {
+        "test_id": "T4.3",
+        "test_name": "AI生成进度指示",
+        "status": "FAIL",
+        "details": "前端AI生成操作(worldbuilding/generate, characters/generate)使用同步POST，无进度条。后端有async任务系统但前端未接入。",
+        "severity": "high",
+        "timestamp": "2026-05-05T09:20:27.629025",
+        "persona": "P1"
+      },
+      {
+        "test_id": "T4.4",
+        "test_name": "页面间内容传递",
+        "status": "FAIL",
+        "details": "Interact页面整合为小说后，通过location.state传递内容到Edit页面。直接访问Edit URL时content为空。无URL持久化。",
+        "severity": "high",
+        "timestamp": "2026-05-05T09:20:27.629025",
+        "persona": "P1"
+      },
+      {
+        "test_id": "T4.5",
+        "test_name": "未使用的API客户端",
+        "status": "WARN",
+        "details": "frontend/src/api/client.ts定义了完整的projectAPI, characterAPI, chapterAPI, contentAPI（基于Axios），但所有页面使用原始fetch()。完整的基础设施被浪费。",
+        "severity": "medium",
+        "timestamp": "2026-05-05T09:20:27.629025"
+      },
+      {
+        "test_id": "T4.5b",
+        "test_name": "未使用的状态管理",
+        "status": "WARN",
+        "details": "frontend/src/stores/projectStore.ts使用Zustand+persist中间件定义了完整的状态管理，但所有页面使用本地useState。Store完全未使用。",
+        "severity": "medium",
+        "timestamp": "2026-05-05T09:20:27.629025"
+      },
+      {
+        "test_id": "T4.6",
+        "test_name": "前端错误处理",
+        "status": "FAIL",
+        "details": "无Error Boundary组件。API调用使用try/catch但错误仅显示在控制台。网络错误时用户体验差（无友好提示）。",
+        "severity": "medium",
+        "timestamp": "2026-05-05T09:20:27.629025",
+        "persona": "P1"
+      },
+      {
+        "test_id": "T4.7",
+        "test_name": "响应式布局",
+        "status": "PASS",
+        "details": "Home页面使用Ant Design List的responsive grid (xs:1, sm:2, md:3, lg:3, xl:4)。Collect/Interact使用Row/Col布局。基本响应式支持。",
+        "severity": "info",
+        "timestamp": "2026-05-05T09:20:27.629025",
+        "persona": "P1"
+      },
+      {
+        "test_id": "T4.8",
+        "test_name": "加载状态指示",
+        "status": "PASS",
+        "details": "各页面有loading state和Spin组件。Home使用List loading, Project使用Spin, Collect使用按钮loading。",
+        "severity": "info",
+        "timestamp": "2026-05-05T09:20:27.629025",
+        "persona": "P1"
+      },
+      {
+        "test_id": "T4.9",
+        "test_name": "空状态提示",
+        "status": "PASS",
+        "details": "Home页面无项目时显示'暂无项目，点击右上角创建第一个项目'。Interact页面无对话时显示引导文字。",
+        "severity": "info",
+        "timestamp": "2026-05-05T09:20:27.629025",
+        "persona": "P1"
+      },
+      {
+        "test_id": "T4.10",
+        "test_name": "导航流程",
+        "status": "WARN",
+        "details": "导航流程基本完整(Home→Project→Collect/Interact/Edit)，但缺少面包屑导航和返回历史支持。用户在深层页面难以了解当前位置。",
+        "severity": "low",
+        "timestamp": "2026-05-05T09:20:27.629025",
+        "persona": "P1"
+      },
+      {
+        "test_id": "T4.11",
+        "test_name": "小说展示组件",
+        "status": "FAIL",
+        "details": "Edit页面仅使用TextArea展示小说内容。无富文本渲染、无章节导航、无目录、无阅读模式。小说展示能力极弱。",
+        "severity": "high",
+        "timestamp": "2026-05-05T09:20:27.629025",
+        "persona": "P1"
+      }
+    ],
+    "journey": [
+      {
+        "test_id": "TJ1",
+        "test_name": "完整创作流程(J1-小雨)",
+        "status": "PASS",
+        "details": "7步流程完成, 耗时1.51s",
+        "severity": "info",
+        "timestamp": "2026-05-05T09:20:29.138054",
+        "persona": "P1",
+        "journey": "J1"
+      }
+    ],
+    "journey_details": [
+      {
+        "step": "创建项目",
+        "status": "PASS",
+        "time_ms": 150
+      },
+      {
+        "step": "设定故事概念",
+        "status": "PASS",
+        "time_ms": 155
+      },
+      {
+        "step": "创建角色",
+        "status": "PASS",
+        "time_ms": 154
+      },
+      {
+        "step": "创建3个章节",
+        "status": "PASS",
+        "time_ms": 465,
+        "detail": "created 3/3"
+      },
+      {
+        "step": "写入章节内容",
+        "status": "PASS",
+        "time_ms": 431
+      },
+      {
+        "step": "检查创作完成度",
+        "status": "PASS",
+        "time_ms": 0,
+        "detail": "chapters=3, total_words=1920, completed=3"
+      },
+      {
+        "step": "导出作品",
+        "status": "WARN",
+        "time_ms": 0,
+        "detail": "前端仅支持txt导出，无PDF/EPUB。后端无专用导出端点。"
+      }
+    ]
+  },
+  "missing_features": [
+    {
+      "feature": "自动保存 / 定时保存",
+      "category": "数据持久化",
+      "priority": "P0-Critical",
+      "justification": "Edit页面保存按钮不调用后端API，用户刷新页面即丢失所有编辑内容。这是数据丢失风险。",
+      "persona_impact": "P1: 新手用户可能习惯性关闭页面导致内容丢失; P2: 专业作者数小时编辑心血可能瞬间丢失",
+      "detected_at": "2026-05-05T09:20:24.006970"
+    },
+    {
+      "feature": "草稿恢复 / 中断保护",
+      "category": "数据持久化",
+      "priority": "P1-High",
+      "justification": "ContextManager和MemoryManager使用内存存储(in-memory dict)，服务重启后所有AI生成的世界观、角色状态、对话记忆全部丢失。用户无法恢复中断前的创作状态。",
+      "persona_impact": "P1: AI生成中的世界观数据可能丢失; P2: 复杂项目的上下文状态全部丢失",
+      "detected_at": "2026-05-05T09:20:24.006970"
+    },
+    {
+      "feature": "项目搜索与筛选",
+      "category": "作品管理",
+      "priority": "P1-High",
+      "justification": "当用户创建大量项目后，无法按名称搜索、按类型筛选、按状态过滤。对管理多部作品的作者(P2)是核心需求。",
+      "persona_impact": "P2: 拥有10+作品后难以找到特定项目; P1: 即使少量项目也期望搜索功能",
+      "detected_at": "2026-05-05T09:20:25.671203"
+    },
+    {
+      "feature": "项目分类与标签",
+      "category": "作品管理",
+      "priority": "P2-Medium",
+      "justification": "缺少文件夹、标签、收藏等组织机制。用户只能通过线性列表浏览所有项目。",
+      "persona_impact": "P2: 管理多类型作品(连载、短篇、草稿)时需要分类",
+      "detected_at": "2026-05-05T09:20:25.671203"
+    },
+    {
+      "feature": "作品总览仪表盘",
+      "category": "作品管理",
+      "priority": "P1-High",
+      "justification": "缺少显示总字数、章节完成进度、角色数量、世界观完整度等汇总信息的仪表盘。",
+      "persona_impact": "P1: 需要看到创作进度; P2: 需要评估作品整体状态",
+      "detected_at": "2026-05-05T09:20:25.976965"
+    },
+    {
+      "feature": "AI编辑辅助（润色/一致性检查/扩展）",
+      "category": "编辑反馈",
+      "priority": "P1-High",
+      "justification": "后端已有EditorAgent(polish_content, check_consistency, enhance_description, remove_ai_traces)和WriterAgent(adjust_style, expand_description)等完整能力，但前端完全未接入。这是核心功能缺失。",
+      "persona_impact": "P1: 期望AI帮助改进文笔; P2: 需要一致性检查确保剧情连贯",
+      "detected_at": "2026-05-05T09:20:26.733483"
+    },
+    {
+      "feature": "版本历史与对比",
+      "category": "编辑反馈",
+      "priority": "P1-High",
+      "justification": "创作者需要能够查看和回退到之前的版本。当前系统覆盖式更新，无历史记录。",
+      "persona_impact": "P2: 多次修改后无法对比或回退; P1: 误操作无法恢复",
+      "detected_at": "2026-05-05T09:20:26.733483"
+    },
+    {
+      "feature": "章节拖拽排序",
+      "category": "编辑反馈",
+      "priority": "P2-Medium",
+      "justification": "用户无法通过拖拽或上下移动调整章节顺序。",
+      "persona_impact": "P2: 创作过程中经常需要调整章节结构",
+      "detected_at": "2026-05-05T09:20:27.179213"
+    },
+    {
+      "feature": "一键生成小说按钮",
+      "category": "编辑反馈",
+      "priority": "P0-Critical",
+      "justification": "后端已有完整的generate-novel端点（生成大纲+逐章生成+自动补字），但前端UI完全没有暴露此功能。这是产品的核心价值功能。",
+      "persona_impact": "P1: 用户期望一键生成完整小说; P2: 需要控制生成参数(字数、章数、风格)",
+      "detected_at": "2026-05-05T09:20:27.629025"
+    },
+    {
+      "feature": "AI生成进度条",
+      "category": "UI/UX",
+      "priority": "P1-High",
+      "justification": "后端有完整的异步任务系统(TaskManager + generate-async端点 + tasks/{id}进度查询)，但前端全部使用同步调用。AI生成可能需要30-90秒，用户在此期间只能看到loading spinner，无进度反馈。",
+      "persona_impact": "P1: 不确定AI是否在工作; P2: 无法预估等待时间",
+      "detected_at": "2026-05-05T09:20:27.629025"
+    },
+    {
+      "feature": "全局错误处理与Error Boundary",
+      "category": "UI/UX",
+      "priority": "P2-Medium",
+      "justification": "缺少React Error Boundary、全局toast通知、网络断连提示等。",
+      "persona_impact": "P1: 遇到错误时不知道发生了什么; P2: 调试困难",
+      "detected_at": "2026-05-05T09:20:27.629025"
+    },
+    {
+      "feature": "面包屑导航",
+      "category": "UI/UX",
+      "priority": "P2-Medium",
+      "justification": "缺少面包屑帮助用户了解在创作流程中的当前位置。",
+      "persona_impact": "P1: 新手可能迷失在页面层级中",
+      "detected_at": "2026-05-05T09:20:27.629025"
+    },
+    {
+      "feature": "小说阅读/预览模式",
+      "category": "UI/UX",
+      "priority": "P1-High",
+      "justification": "缺少专用的小说阅读视图。当前仅用TextArea展示纯文本，无法体现小说的排版美感。",
+      "persona_impact": "P1: 想要预览最终效果; P2: 需要检查排版和章节结构",
+      "detected_at": "2026-05-05T09:20:27.629025"
+    }
+  ],
+  "issues": [
+    {
+      "title": "编辑页面保存功能失效",
+      "severity": "critical",
+      "steps": [
+        "1. 进入编辑页面",
+        "2. 编辑内容",
+        "3. 点击保存按钮",
+        "4. 刷新页面"
+      ],
+      "expected": "内容应持久化到后端数据库，刷新后可恢复",
+      "actual": "保存按钮仅更新React组件state，不调用任何API。页面刷新后内容丢失",
+      "category": "数据持久化",
+      "reported_at": "2026-05-05T09:20:24.006970"
+    },
+    {
+      "title": "角色管理页面路由缺失",
+      "severity": "high",
+      "steps": [
+        "1. 进入项目详情页",
+        "2. 点击创作流程Step 2'角色管理'",
+        "3. 页面空白"
+      ],
+      "expected": "应显示角色管理页面",
+      "actual": "路由未定义，页面显示空白。无404回退页面",
+      "category": "UI/UX",
+      "reported_at": "2026-05-05T09:20:27.629025"
+    },
+    {
+      "title": "Header新建项目按钮无响应",
+      "severity": "medium",
+      "steps": [
+        "1. 点击页面顶部Header的'新建项目'按钮"
+      ],
+      "expected": "应创建新项目并跳转",
+      "actual": "按钮无onClick处理函数，点击无任何反应",
+      "category": "UI/UX",
+      "reported_at": "2026-05-05T09:20:27.629025"
+    },
+    {
+      "title": "编辑页面内容传递不可靠",
+      "severity": "high",
+      "steps": [
+        "1. 在Interact页面生成对话",
+        "2. 点击'整合为小说'",
+        "3. 复制Edit页面URL",
+        "4. 在新标签页打开该URL"
+      ],
+      "expected": "应显示之前生成的内容",
+      "actual": "内容通过React Router state传递，直接访问URL时state为空，编辑区无内容",
+      "category": "UI/UX",
+      "reported_at": "2026-05-05T09:20:27.629025"
+    }
+  ],
+  "feature_gap_analysis": {
+    "benchmarks": [
+      "NovelAI",
+      "Sudowrite",
+      "Jasper",
+      "秘塔写作猫",
+      "笔灵AI"
+    ],
+    "features": [
+      {
+        "feature": "一键生成完整小说",
+        "backend_ready": true,
+        "frontend_implemented": false,
+        "gap": true,
+        "note": "后端有API但前端无入口",
+        "priority": "P0"
+      },
+      {
+        "feature": "世界观AI生成",
+        "backend_ready": true,
+        "frontend_implemented": true,
+        "gap": false,
+        "note": "Collect页面有AI扩展按钮",
+        "priority": "OK"
+      },
+      {
+        "feature": "角色AI生成",
+        "backend_ready": true,
+        "frontend_implemented": true,
+        "gap": false,
+        "note": "Collect页面有AI生成角色按钮",
+        "priority": "OK"
+      },
+      {
+        "feature": "角色对话生成",
+        "backend_ready": true,
+        "frontend_implemented": true,
+        "gap": false,
+        "note": "Interact页面支持",
+        "priority": "OK"
+      },
+      {
+        "feature": "对话整合为小说",
+        "backend_ready": true,
+        "frontend_implemented": true,
+        "gap": false,
+        "note": "Interact→Edit流程",
+        "priority": "OK"
+      },
+      {
+        "feature": "章节管理(CRUD)",
+        "backend_ready": true,
+        "frontend_implemented": true,
+        "gap": false,
+        "note": "后端完整但前端无专用页面",
+        "priority": "P1"
+      },
+      {
+        "feature": "章节排序/拖拽",
+        "backend_ready": false,
+        "frontend_implemented": false,
+        "gap": true,
+        "note": "行业常见功能",
+        "priority": "P2"
+      },
+      {
+        "feature": "AI润色/优化",
+        "backend_ready": true,
+        "frontend_implemented": false,
+        "gap": true,
+        "note": "后端EditorAgent已实现，前端占位",
+        "priority": "P1"
+      },
+      {
+        "feature": "AI一致性检查",
+        "backend_ready": true,
+        "frontend_implemented": false,
+        "gap": true,
+        "note": "后端check_consistency已实现，前端占位",
+        "priority": "P1"
+      },
+      {
+        "feature": "版本历史",
+        "backend_ready": false,
+        "frontend_implemented": false,
+        "gap": true,
+        "note": "行业必备功能",
+        "priority": "P1"
+      },
+      {
+        "feature": "自动保存",
+        "backend_ready": false,
+        "frontend_implemented": false,
+        "gap": true,
+        "note": "基础功能",
+        "priority": "P0"
+      },
+      {
+        "feature": "搜索/筛选项目",
+        "backend_ready": false,
+        "frontend_implemented": false,
+        "gap": true,
+        "note": "行业标配",
+        "priority": "P1"
+      },
+      {
+        "feature": "导出功能",
+        "backend_ready": false,
+        "frontend_implemented": true,
+        "gap": false,
+        "note": "Edit页面可导出txt",
+        "priority": "OK"
+      },
+      {
+        "feature": "多格式导出(PDF/EPUB)",
+        "backend_ready": false,
+        "frontend_implemented": false,
+        "gap": true,
+        "note": "行业进阶功能",
+        "priority": "P2"
+      },
+      {
+        "feature": "协作编辑",
+        "backend_ready": false,
+        "frontend_implemented": false,
+        "gap": true,
+        "note": "行业进阶功能",
+        "priority": "P3"
+      },
+      {
+        "feature": "模板系统",
+        "backend_ready": false,
+        "frontend_implemented": false,
+        "gap": true,
+        "note": "行业常见功能",
+        "priority": "P2"
+      },
+      {
+        "feature": "字数目标追踪",
+        "backend_ready": false,
+        "frontend_implemented": false,
+        "gap": true,
+        "note": "NaNoWriMo类工具标配",
+        "priority": "P2"
+      },
+      {
+        "feature": "角色关系图",
+        "backend_ready": true,
+        "frontend_implemented": false,
+        "gap": true,
+        "note": "后端CharacterAgent.build_relationships已实现",
+        "priority": "P2"
+      },
+      {
+        "feature": "小说阅读预览",
+        "backend_ready": false,
+        "frontend_implemented": false,
+        "gap": true,
+        "note": "内容类工具必备",
+        "priority": "P1"
+      },
+      {
+        "feature": "多语言支持",
+        "backend_ready": false,
+        "frontend_implemented": false,
+        "gap": true,
+        "note": "国际化需求",
+        "priority": "P3"
+      },
+      {
+        "feature": "暗色模式",
+        "backend_ready": false,
+        "frontend_implemented": false,
+        "gap": true,
+        "note": "现代应用标配",
+        "priority": "P3"
+      },
+      {
+        "feature": "快捷键支持",
+        "backend_ready": false,
+        "frontend_implemented": false,
+        "gap": true,
+        "note": "编辑效率工具",
+        "priority": "P3"
+      },
+      {
+        "feature": "章节模板",
+        "backend_ready": false,
+        "frontend_implemented": false,
+        "gap": true,
+        "note": "创作辅助",
+        "priority": "P2"
+      },
+      {
+        "feature": "AI续写",
+        "backend_ready": true,
+        "frontend_implemented": false,
+        "gap": true,
+        "note": "后端WriterAgent.continue_writing已实现",
+        "priority": "P1"
+      },
+      {
+        "feature": "批量章节生成",
+        "backend_ready": true,
+        "frontend_implemented": false,
+        "gap": true,
+        "note": "后端generate-novel已实现",
+        "priority": "P0"
+      },
+      {
+        "feature": "进度仪表盘",
+        "backend_ready": false,
+        "frontend_implemented": false,
+        "gap": true,
+        "note": "项目管理标配",
+        "priority": "P1"
+      },
+      {
+        "feature": "通知/提醒系统",
+        "backend_ready": false,
+        "frontend_implemented": false,
+        "gap": true,
+        "note": "用户体验增强",
+        "priority": "P3"
+      }
+    ]
+  },
+  "backend_vs_frontend": {
+    "total_backend_capabilities": 21,
+    "exposed_via_api": 21,
+    "exposed_via_frontend": 0,
+    "details": [
+      {
+        "endpoint": "POST /content/generate",
+        "name": "单章AI生成",
+        "note": "后端WriterAgent完整实现，前端无调用入口",
+        "frontend_exposed": false
+      },
+      {
+        "endpoint": "POST /content/generate-outline",
+        "name": "大纲生成",
+        "note": "IntegrationAgent已实现，前端无入口",
+        "frontend_exposed": false
+      },
+      {
+        "endpoint": "POST /content/generate-novel",
+        "name": "一键生成完整小说",
+        "note": "端到端流程已实现，前端无入口",
+        "frontend_exposed": false
+      },
+      {
+        "endpoint": "GET /tasks/{task_id}",
+        "name": "异步任务进度查询",
+        "note": "TaskManager完整实现，前端使用同步调用",
+        "frontend_exposed": false
+      },
+      {
+        "endpoint": "POST /worldbuilding/generate-async",
+        "name": "异步世界观生成",
+        "note": "前端使用同步版本",
+        "frontend_exposed": false
+      },
+      {
+        "endpoint": "POST /characters/generate-async",
+        "name": "异步角色生成",
+        "note": "前端使用同步版本",
+        "frontend_exposed": false
+      },
+      {
+        "endpoint": "EditorAgent.review_content",
+        "name": "内容审阅",
+        "note": "Agent已实现，无API端点无前端入口",
+        "frontend_exposed": false
+      },
+      {
+        "endpoint": "EditorAgent.polish_content",
+        "name": "文笔润色",
+        "note": "Agent已实现，无API端点无前端入口",
+        "frontend_exposed": false
+      },
+      {
+        "endpoint": "EditorAgent.check_consistency",
+        "name": "一致性检查",
+        "note": "Agent已实现，无API端点无前端入口",
+        "frontend_exposed": false
+      },
+      {
+        "endpoint": "EditorAgent.check_pacing",
+        "name": "节奏分析",
+        "note": "Agent已实现，无API端点无前端入口",
+        "frontend_exposed": false
+      },
+      {
+        "endpoint": "EditorAgent.remove_ai_traces",
+        "name": "去AI痕迹",
+        "note": "Agent已实现，无API端点无前端入口",
+        "frontend_exposed": false
+      },
+      {
+        "endpoint": "WriterAgent.continue_writing",
+        "name": "AI续写",
+        "note": "Agent已实现，无API端点无前端入口",
+        "frontend_exposed": false
+      },
+      {
+        "endpoint": "WriterAgent.adjust_style",
+        "name": "风格调整",
+        "note": "Agent已实现，无API端点无前端入口",
+        "frontend_exposed": false
+      },
+      {
+        "endpoint": "WriterAgent.write_scene",
+        "name": "场景描写",
+        "note": "Agent已实现，无API端点无前端入口",
+        "frontend_exposed": false
+      },
+      {
+        "endpoint": "WriterAgent.write_dialogue",
+        "name": "对话写作",
+        "note": "Agent已实现，无API端点无前端入口",
+        "frontend_exposed": false
+      },
+      {
+        "endpoint": "CharacterAgent.develop_character",
+        "name": "角色发展",
+        "note": "Agent已实现，无API端点无前端入口",
+        "frontend_exposed": false
+      },
+      {
+        "endpoint": "CharacterAgent.build_relationships",
+        "name": "角色关系图",
+        "note": "Agent已实现，无API端点无前端入口",
+        "frontend_exposed": false
+      },
+      {
+        "endpoint": "WorldbuildingAgent.expand_world",
+        "name": "世界观扩展",
+        "note": "Agent已实现，无API端点无前端入口",
+        "frontend_exposed": false
+      },
+      {
+        "endpoint": "WorldbuildingAgent.check_world_consistency",
+        "name": "世界一致性检查",
+        "note": "Agent已实现，无API端点无前端入口",
+        "frontend_exposed": false
+      },
+      {
+        "endpoint": "CharacterInteractionCoordinator.orchestrate_dialogue",
+        "name": "多角色对话编排",
+        "note": "已实现但仅支持单角色对话API",
+        "frontend_exposed": false
+      },
+      {
+        "endpoint": "CharacterInteractionCoordinator.suggest_plot_development",
+        "name": "剧情建议",
+        "note": "Agent已实现，无API端点无前端入口",
+        "frontend_exposed": false
+      }
+    ]
+  }
+}
