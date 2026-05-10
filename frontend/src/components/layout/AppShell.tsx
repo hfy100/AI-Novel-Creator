@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useUIStore } from '@/stores/uiStore';
+import { useUIStore, getEffectiveTheme } from '@/stores/uiStore';
 import { cn } from '@/lib/utils';
 
 interface AppShellProps {
@@ -15,7 +15,8 @@ export function AppShell({ children, titleBar, sidebar, statusBar }: AppShellPro
 
   useEffect(() => {
     const root = document.documentElement;
-    if (theme === 'dark') {
+    const effective = getEffectiveTheme(theme);
+    if (effective === 'dark') {
       root.classList.add('dark');
     } else {
       root.classList.remove('dark');

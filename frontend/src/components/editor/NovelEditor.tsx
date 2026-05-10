@@ -54,6 +54,13 @@ export function NovelEditor({
     },
   });
 
+  // FC-01: 监听 content 变化，当章节切换时更新编辑器内容
+  useEffect(() => {
+    if (editor && content !== editor.getHTML()) {
+      editor.commands.setContent(content || '');
+    }
+  }, [editor, content]);
+
   useEffect(() => {
     if (editor && onEditorReady) {
       onEditorReady(editor);

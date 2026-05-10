@@ -1,4 +1,4 @@
-import { API_BASE_URL } from '@/constants/config';
+import { API_BASE_URL, API_KEY } from '@/constants/config';
 
 const cache = new Map<string, { data: unknown; expiry: number }>();
 const CACHE_TTL = 5 * 60 * 1000;
@@ -56,6 +56,7 @@ export async function api<T>(
       signal: controller.signal,
       headers: {
         'Content-Type': 'application/json',
+        ...(API_KEY ? { 'X-API-Key': API_KEY } : {}),
         ...options.headers,
       },
     });

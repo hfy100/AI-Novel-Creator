@@ -46,16 +46,3 @@ export const contentAPI = {
       body: JSON.stringify({ content }),
     }),
 };
-
-export const versionAPI = {
-  list: (chapterId: number) =>
-    api<import('@/types').VersionListResponse>(`/api/v1/chapters/${chapterId}/versions`),
-
-  get: (chapterId: number, versionId: number) =>
-    api<import('@/types').ChapterVersion>(`/api/v1/chapters/${chapterId}/versions/${versionId}`),
-
-  restore: (chapterId: number, versionId: number) =>
-    api<ApiResponse>(`/api/v1/chapters/${chapterId}/restore/${versionId}`, {
-      method: 'POST',
-    }),
-};

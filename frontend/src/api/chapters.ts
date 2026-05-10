@@ -2,8 +2,10 @@ import { api, invalidateCache } from './client';
 import type { Chapter, ChapterCreate, ChapterUpdate } from '@/types';
 
 export const chapterAPI = {
-  list: (projectId: number) =>
-    api<Chapter[]>(`/api/v1/projects/${projectId}/chapters`),
+  list: async (projectId: number): Promise<Chapter[]> => {
+    const data = await api<{items: Chapter[]; total: number}>(`/api/v1/projects/${projectId}/chapters`);
+    return Array.isArray(data) ? data : (data.items || []);
+  },
 
   get: (chapterId: number) =>
     api<Chapter>(`/api/v1/chapters/${chapterId}`),

@@ -1,9 +1,11 @@
 import { api, invalidateCache } from './client';
-import type { Character, CharacterCreate, CharacterUpdate } from '@/types';
+import type { Character, CharacterCreate, CharacterUpdate, ApiResponse, TaskResponse, CharacterGenerateRequest } from '@/types';
 
 export const characterAPI = {
-  list: (projectId: number) =>
-    api<Character[]>(`/api/v1/projects/${projectId}/characters`),
+  list: async (projectId: number): Promise<Character[]> => {
+    const data = await api<{items: Character[]; total: number}>(`/api/v1/projects/${projectId}/characters`);
+    return Array.isArray(data) ? data : (data.items || []);
+  },
 
   get: (projectId: number, characterId: number) =>
     api<Character>(`/api/v1/projects/${projectId}/characters/${characterId}`),
@@ -30,4 +32,18 @@ export const characterAPI = {
       method: 'DELETE',
     });
   },
+};
+
+export const characterGenAPI = {
+  generate: (data: CharacterGenerateRequest) =>
+    api<ApiResponse>('/api/v1/characters/generate', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  generateAsync: (data: CharacterGenerateRequest) =>
+    api<TaskResponse>('/api/v1/characters/generate-async', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
 };

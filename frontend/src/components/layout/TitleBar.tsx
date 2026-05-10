@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { BookOpen, Plus, Settings, Moon, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useUIStore } from '@/stores/uiStore';
+import { useUIStore, getEffectiveTheme } from '@/stores/uiStore';
 
 interface TitleBarProps {
   projectName?: string;
@@ -48,7 +48,7 @@ export function TitleBar({ projectName, aiHealthy }: TitleBarProps) {
       </Button>
 
       <Button variant="ghost" size="icon" onClick={toggleTheme}>
-        {theme === 'light' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+        {getEffectiveTheme(theme) === 'light' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
       </Button>
 
       <Button variant="ghost" size="icon">
