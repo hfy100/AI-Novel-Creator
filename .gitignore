@@ -55,3 +55,21 @@ __pycache__/
 # Coverage
 .coverage
 htmlcov/
+
+# Workbuddy internal
+.workbuddy/
+
+# Backup files
+backup_*/
+
+# Test exports
+test_export.*
+
+# Generated reports
+pre-launch-inspection*.docx
+
+# Monitoring data
+monitoring/grafana/data/
+
+# Alembic cache
+backend/alembic/versions/__pycache__/
