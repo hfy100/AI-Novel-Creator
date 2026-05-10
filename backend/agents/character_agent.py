@@ -86,6 +86,7 @@ class CharacterAgent(BaseAgent):
         character_name = character_profile.get("name", "未命名角色")
         
         await self.context_manager.update_character_state(
+            project_id=task.get("project_id", "default"),
             character_name=character_name,
             state_update=character_profile
         )
@@ -123,6 +124,7 @@ class CharacterAgent(BaseAgent):
             developed_character = {"raw_content": response["content"]}
         
         await self.context_manager.update_character_state(
+            project_id=task.get("project_id", "default"),
             character_name=character_name,
             state_update=developed_character
         )

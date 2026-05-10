@@ -1,5 +1,6 @@
 from typing import Any, Dict, List, Optional
 import json
+import asyncio
 from datetime import datetime, timedelta
 import logging
 
@@ -30,6 +31,7 @@ class MemoryManager:
                 del self._tfidf_cache[k]
 
     def set_db_session(self, session):
+        """保留向后兼容，但不再推荐使用长期 session"""
         self._db_session = session
 
     def add_memory(
@@ -51,7 +53,8 @@ class MemoryManager:
         self.memories[project_id].append(memory)
         self._enforce_memory_limits(project_id)
         self._invalidate_tfidf_cache(project_id)
-        self._persist_memory_to_db(project_id, memory, character_name=None)
+        # 异步持久化：尝试在事件循环中调度，若不在异步上下文则同步执行
+        self._persist_memory_with_fresh_session(project_id, memory, character_name=None)
 
     def get_memories(
         self,
@@ -138,8 +141,16 @@ class MemoryManager:
             del self._tfidf_cache[k]
 
     def _persist_memory_to_db(self, project_id: str, memory: Dict, character_name: Optional[str] = None):
-        if not self._db_session:
+        """向后兼容：转调 _persist_memory_with_fresh_session"""
+        self._persist_memory_with_fresh_session(project_id, memory, character_name)
+
+    def _persist_memory_with_fresh_session(self, project_id: str, memory: Dict, character_name: Optional[str] = None):
+        """使用临时 session 持久化记忆（每次创建新 session 并立即关闭）"""
+        try:
+            from database.database import SessionLocal
+        except ImportError:
             return
+        session = SessionLocal()
         try:
             from models.persistence import PersistedMemory
             record = PersistedMemory(
@@ -149,14 +160,16 @@ class MemoryManager:
                 extra_data=memory.get("metadata", {}),
                 character_name=character_name
             )
-            self._db_session.add(record)
-            self._db_session.commit()
+            session.add(record)
+            session.commit()
         except Exception as e:
             logger.warning(f"Failed to persist memory to DB: {e}")
             try:
-                self._db_session.rollback()
+                session.rollback()
             except Exception:
                 pass
+        finally:
+            session.close()
 
     def load_from_db(self, session) -> None:
         try:

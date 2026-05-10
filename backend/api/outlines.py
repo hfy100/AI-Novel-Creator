@@ -169,11 +169,17 @@ async def reorder_outlines(
     db: Session = Depends(get_db)
 ):
     """批量更新大纲排序"""
-    for item in request.items:
-        db_outline = crud.outline_crud.get(db, Outline, item.id)
-        if db_outline:
-            crud.outline_crud.update(db, Outline, item.id, {"order": item.order})
-    return {"status": "success", "message": f"已更新 {len(request.items)} 个大纲的排序"}
+    try:
+        with db.begin_nested():
+            for item in request.items:
+                db_outline = crud.outline_crud.get(db, Outline, item.id)
+                if db_outline:
+                    crud.outline_crud.update(db, Outline, item.id, {"order": item.order})
+        db.commit()
+        return {"status": "success", "message": f"已更新 {len(request.items)} 个大纲的排序"}
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"大纲排序更新失败: {str(e)}")
 
 
 # ============================================================

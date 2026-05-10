@@ -3,6 +3,7 @@ import io
 import tempfile
 import atexit
 import glob
+import re
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse, StreamingResponse
 from sqlalchemy.orm import Session
@@ -15,6 +16,24 @@ import logging
 
 logger = logging.getLogger("export")
 router = APIRouter(prefix="/export", tags=["导出"])
+
+
+def strip_html_tags(html_content: str) -> str:
+    """剥离HTML标签，保留纯文本内容"""
+    if not html_content:
+        return ""
+    # 移除HTML标签
+    text = re.sub(r'<[^>]+>', '', html_content)
+    # 处理HTML实体
+    text = text.replace('&nbsp;', ' ')
+    text = text.replace('&amp;', '&')
+    text = text.replace('&lt;', '<')
+    text = text.replace('&gt;', '>')
+    text = text.replace('&quot;', '"')
+    text = text.replace('&#39;', "'")
+    # 清理多余空白
+    text = re.sub(r'\n\s*\n', '\n\n', text)
+    return text.strip()
 
 # 临时文件清理：启动时清理上次遗留的临时文件，注册退出清理
 _TEMP_DIR = tempfile.gettempdir()
@@ -58,7 +77,7 @@ async def export_txt(project_id: int, db: Session = Depends(get_db)):
         lines.append(f"{'=' * 40}")
         lines.append("")
         if ch.content:
-            lines.append(ch.content)
+            lines.append(strip_html_tags(ch.content))
         lines.append("")
 
     content = "\n".join(lines)
@@ -152,7 +171,7 @@ async def export_markdown(project_id: int, db: Session = Depends(get_db)):
         lines.append(f"## {title}")
         lines.append("")
         if ch.content:
-            lines.append(ch.content)
+            lines.append(strip_html_tags(ch.content))
         lines.append("")
 
     content = "\n".join(lines)

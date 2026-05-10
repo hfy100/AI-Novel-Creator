@@ -21,6 +21,8 @@ class Project(Base):
 
     characters = relationship("Character", back_populates="project", cascade="all, delete-orphan")
     chapters = relationship("Chapter", back_populates="project", cascade="all, delete-orphan")
+    outlines = relationship("Outline", back_populates="project", cascade="all, delete-orphan")
+    timeline_events = relationship("TimelineEvent", back_populates="project", cascade="all, delete-orphan")
 
     def __repr__(self):
         return f"<Project(id={self.id}, name={self.name})>"

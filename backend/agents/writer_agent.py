@@ -112,7 +112,7 @@ class WriterAgent(BaseAgent):
                 if any(kw in before for kw in ['我会', '我需要', '让我', '用户', '考虑到', '由于', '我将', '基于']):
                     content = content[narrative_line.start():].strip()
             
-            self.context_manager.update_context(
+            await self.context_manager.update_context(
                 project_id=task.get("project_id", "default"),
                 content=content,
                 content_type="chapter",

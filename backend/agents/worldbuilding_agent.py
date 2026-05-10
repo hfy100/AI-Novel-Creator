@@ -96,7 +96,7 @@ class WorldbuildingAgent(BaseAgent):
         
         world_name = world_setting.get("world_name", "未命名世界")
         
-        await self.context_manager.update_world_state(world_name, world_setting)
+        await self.context_manager.update_world_state(task.get("project_id", "default"), world_setting)
         
         await self.context_manager.update_context(
             project_id=task.get("project_id", "default"),

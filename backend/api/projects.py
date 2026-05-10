@@ -2,7 +2,6 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from pydantic import BaseModel, ConfigDict, field_validator, Field
-from typing import List, Optional
 from datetime import datetime
 from database.database import get_db
 from database import crud

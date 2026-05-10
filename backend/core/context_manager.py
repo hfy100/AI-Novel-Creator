@@ -1,5 +1,6 @@
 from typing import Any, Dict, List, Optional
 from datetime import datetime
+import asyncio
 import logging
 
 logger = logging.getLogger("context_manager")
@@ -10,9 +11,11 @@ class ContextManager:
     MAX_HISTORY_PER_PROJECT = 1000
 
     def __init__(self):
+        self._lock = asyncio.Lock()
         self.contexts: Dict[str, Dict[str, Any]] = {}
         self.histories: Dict[str, List[Dict[str, Any]]] = {}
-        self._db_session = None
+        self._db_session = None  # 保留向后兼容，但不再用于持久化
+        self._persistence_enabled = True
 
     def _enforce_limits(self) -> None:
         if len(self.contexts) > self.MAX_CONTEXTS:
@@ -31,9 +34,10 @@ class ContextManager:
                 self.histories[project_id] = history[-self.MAX_HISTORY_PER_PROJECT:]
 
     def set_db_session(self, session):
+        """保留向后兼容，但不再推荐使用长期 session"""
         self._db_session = session
 
-    def create_context(self, project_id: str) -> None:
+    async def create_context(self, project_id: str) -> None:
         if project_id not in self.contexts:
             self.contexts[project_id] = {
                 "project_id": project_id,
@@ -46,28 +50,33 @@ class ContextManager:
             }
             self.histories[project_id] = []
 
-    def update_context(
+    async def update_context(
         self,
         project_id: str,
         content: str,
         content_type: str,
         metadata: Optional[Dict[str, Any]] = None
     ) -> None:
-        if project_id not in self.contexts:
-            self.create_context(project_id)
+        async with self._lock:
+            if project_id not in self.contexts:
+                await self.create_context(project_id)
 
-        self.contexts[project_id]["updated_at"] = datetime.now().isoformat()
+            self.contexts[project_id]["updated_at"] = datetime.now().isoformat()
 
-        self.histories[project_id].append({
-            "content": content,
-            "content_type": content_type,
-            "metadata": metadata or {},
-            "timestamp": datetime.now().isoformat()
-        })
+            self.histories[project_id].append({
+                "content": content,
+                "content_type": content_type,
+                "metadata": metadata or {},
+                "timestamp": datetime.now().isoformat()
+            })
 
-        self._trim_history(project_id)
-        self._enforce_limits()
-        self._persist_history_to_db(project_id, content, content_type, metadata)
+            self._trim_history(project_id)
+            self._enforce_limits()
+            # 异步持久化，不阻塞事件循环
+            await asyncio.to_thread(
+                self._persist_history_with_fresh_session,
+                project_id, content, content_type, metadata
+            )
 
     def get_context(self, project_id: str) -> Optional[Dict[str, Any]]:
         return self.contexts.get(project_id)
@@ -83,26 +92,28 @@ class ContextManager:
             history = [h for h in history if h.get("content_type") == content_type]
         return history[-limit:]
 
-    def update_world_state(self, project_id: str, world_state: Dict[str, Any]) -> None:
-        if project_id not in self.contexts:
-            self.create_context(project_id)
-        self.contexts[project_id]["world_state"] = world_state
-        self.contexts[project_id]["updated_at"] = datetime.now().isoformat()
-        self._persist_context_to_db(project_id)
+    async def update_world_state(self, project_id: str, world_state: Dict[str, Any]) -> None:
+        async with self._lock:
+            if project_id not in self.contexts:
+                await self.create_context(project_id)
+            self.contexts[project_id]["world_state"] = world_state
+            self.contexts[project_id]["updated_at"] = datetime.now().isoformat()
+            await asyncio.to_thread(self._persist_context_with_fresh_session, project_id)
 
-    def update_character_state(
+    async def update_character_state(
         self,
         project_id: str,
         character_name: str,
         state_update: Dict[str, Any]
     ) -> None:
-        if project_id not in self.contexts:
-            self.create_context(project_id)
-        if "character_states" not in self.contexts[project_id]:
-            self.contexts[project_id]["character_states"] = {}
-        self.contexts[project_id]["character_states"][character_name] = state_update
-        self.contexts[project_id]["updated_at"] = datetime.now().isoformat()
-        self._persist_context_to_db(project_id)
+        async with self._lock:
+            if project_id not in self.contexts:
+                await self.create_context(project_id)
+            if "character_states" not in self.contexts[project_id]:
+                self.contexts[project_id]["character_states"] = {}
+            self.contexts[project_id]["character_states"][character_name] = state_update
+            self.contexts[project_id]["updated_at"] = datetime.now().isoformat()
+            await asyncio.to_thread(self._persist_context_with_fresh_session, project_id)
 
     def get_character_state(self, project_id: str, character_name: str) -> Optional[Dict[str, Any]]:
         context = self.contexts.get(project_id)
@@ -110,14 +121,15 @@ class ContextManager:
             return context["character_states"].get(character_name)
         return None
 
-    def update_story_state(self, project_id: str, story_state: Dict[str, Any]) -> None:
-        if project_id not in self.contexts:
-            self.create_context(project_id)
-        self.contexts[project_id]["story_state"] = story_state
-        self.contexts[project_id]["updated_at"] = datetime.now().isoformat()
-        self._persist_context_to_db(project_id)
+    async def update_story_state(self, project_id: str, story_state: Dict[str, Any]) -> None:
+        async with self._lock:
+            if project_id not in self.contexts:
+                await self.create_context(project_id)
+            self.contexts[project_id]["story_state"] = story_state
+            self.contexts[project_id]["updated_at"] = datetime.now().isoformat()
+            await asyncio.to_thread(self._persist_context_with_fresh_session, project_id)
 
-    def clear_context(self, project_id: str) -> None:
+    async def clear_context(self, project_id: str) -> None:
         if project_id in self.contexts:
             del self.contexts[project_id]
         if project_id in self.histories:
@@ -126,15 +138,18 @@ class ContextManager:
     def get_all_contexts(self) -> Dict[str, Dict[str, Any]]:
         return self.contexts
 
-    def _persist_context_to_db(self, project_id: str):
-        if not self._db_session:
+    def _persist_context_with_fresh_session(self, project_id: str):
+        """使用临时 session 持久化上下文（线程安全，不阻塞事件循环）"""
+        if not self._persistence_enabled:
             return
+        from database.database import SessionLocal
+        session = SessionLocal()
         try:
             from models.persistence import PersistedContext
             ctx = self.contexts.get(project_id)
             if not ctx:
                 return
-            existing = self._db_session.query(PersistedContext).filter(
+            existing = session.query(PersistedContext).filter(
                 PersistedContext.project_id == project_id
             ).first()
             if existing:
@@ -150,18 +165,25 @@ class ContextManager:
                     story_state=ctx.get("story_state", {}),
                     extra_data=ctx.get("metadata", {})
                 )
-                self._db_session.add(record)
-            self._db_session.commit()
+                session.add(record)
+            session.commit()
         except Exception as e:
             logger.warning(f"Failed to persist context to DB: {e}")
             try:
-                self._db_session.rollback()
+                session.rollback()
             except Exception:
                 pass
+        finally:
+            session.close()
 
-    def _persist_history_to_db(self, project_id: str, content: str, content_type: str, metadata: Optional[Dict] = None):
-        if not self._db_session:
+    def _persist_history_with_fresh_session(
+        self, project_id: str, content: str, content_type: str, metadata: Optional[Dict] = None
+    ):
+        """使用临时 session 持久化历史（线程安全，不阻塞事件循环）"""
+        if not self._persistence_enabled:
             return
+        from database.database import SessionLocal
+        session = SessionLocal()
         try:
             from models.persistence import PersistedHistory
             record = PersistedHistory(
@@ -170,14 +192,25 @@ class ContextManager:
                 content_type=content_type,
                 extra_data=metadata or {}
             )
-            self._db_session.add(record)
-            self._db_session.commit()
+            session.add(record)
+            session.commit()
         except Exception as e:
             logger.warning(f"Failed to persist history to DB: {e}")
             try:
-                self._db_session.rollback()
+                session.rollback()
             except Exception:
                 pass
+        finally:
+            session.close()
+
+    # 保留旧方法名向后兼容（仍可被外部直接调用，但不再推荐）
+    def _persist_context_to_db(self, project_id: str):
+        """向后兼容：内部转调 _persist_context_with_fresh_session"""
+        self._persist_context_with_fresh_session(project_id)
+
+    def _persist_history_to_db(self, project_id: str, content: str, content_type: str, metadata: Optional[Dict] = None):
+        """向后兼容：内部转调 _persist_history_with_fresh_session"""
+        self._persist_history_with_fresh_session(project_id, content, content_type, metadata)
 
     def load_from_db(self, session) -> None:
         try:

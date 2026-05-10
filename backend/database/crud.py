@@ -5,6 +5,7 @@ from models.project import Project
 from models.character import Character, Dialogue
 from models.chapter import Chapter
 from models.outline import Outline
+from models.timeline import TimelineEvent
 
 
 class CRUDBase:
@@ -33,11 +34,12 @@ class CRUDBase:
     def update(db: Session, model, obj_id: int, obj_in: dict):
         """更新对象"""
         db_obj = db.query(model).filter(model.id == obj_id).first()
-        if db_obj:
-            for key, value in obj_in.items():
-                setattr(db_obj, key, value)
-            db.commit()
-            db.refresh(db_obj)
+        if not db_obj:
+            return None
+        for key, value in obj_in.items():
+            setattr(db_obj, key, value)
+        db.commit()
+        db.refresh(db_obj)
         return db_obj
 
     @staticmethod
@@ -137,7 +139,31 @@ class CRUDOutline(CRUDBase):
         return (last_outline.order + 1) if last_outline else 1
 
 
+class CRUDTimelineEvent(CRUDBase):
+    """时间线事件CRUD"""
+
+    @staticmethod
+    def get_by_project(db: Session, project_id: int) -> List[TimelineEvent]:
+        return (
+            db.query(TimelineEvent)
+            .filter(TimelineEvent.project_id == project_id)
+            .order_by(TimelineEvent.order)
+            .all()
+        )
+
+    @staticmethod
+    def get_next_order(db: Session, project_id: int) -> int:
+        last_event = (
+            db.query(TimelineEvent)
+            .filter(TimelineEvent.project_id == project_id)
+            .order_by(TimelineEvent.order.desc())
+            .first()
+        )
+        return (last_event.order + 1) if last_event else 1
+
+
 project_crud = CRUDProject()
 character_crud = CRUDCharacter()
 chapter_crud = CRUDChapter()
 outline_crud = CRUDOutline()
+timeline_crud = CRUDTimelineEvent()

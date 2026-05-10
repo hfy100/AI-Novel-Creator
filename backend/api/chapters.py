@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from pydantic import BaseModel, ConfigDict, Field
-from typing import Optional
+from typing import Optional, Dict, Any
 import logging
 
 from database.database import get_db
@@ -22,14 +22,14 @@ router = APIRouter()
 class ChapterBase(BaseModel):
     title: str
     summary: Optional[str] = None
-    outline: dict = {}
+    outline: Optional[Dict[str, Any]] = None  # BC-03: 修复可变默认值
 
 
 class ChapterCreate(BaseModel):
     project_id: int
     title: str = Field(max_length=200)
     summary: Optional[str] = None
-    outline: dict = {}
+    outline: Optional[Dict[str, Any]] = None  # BC-03: 修复可变默认值
 
 
 class ChapterUpdate(BaseModel):

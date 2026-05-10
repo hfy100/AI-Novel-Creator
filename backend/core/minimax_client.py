@@ -2,6 +2,7 @@ import httpx
 from typing import Any, Dict, Optional
 import logging
 from config import settings
+from core.llm_provider import LLMProvider
 
 
 class MinimaxAPIError(Exception):
@@ -9,7 +10,7 @@ class MinimaxAPIError(Exception):
     pass
 
 
-class MinimaxClient:
+class MinimaxClient(LLMProvider):
     """Minimax API 客户端"""
 
     def __init__(
@@ -23,10 +24,28 @@ class MinimaxClient:
         self.base_url = base_url or settings.minimax_api_base
         self.model = model or settings.minimax_model
         self.timeout = timeout
+        self._client = None
         self.logger = logging.getLogger("minimax_client")
 
         if not self.api_key:
             self.logger.warning("Minimax API key 未设置")
+
+    async def _get_client(self):
+        if self._client is None:
+            self._client = httpx.AsyncClient(
+                timeout=self.timeout,
+                limits=httpx.Limits(
+                    max_connections=100,
+                    max_keepalive_connections=20,
+                    keepalive_expiry=60
+                )
+            )
+        return self._client
+
+    async def close(self):
+        if self._client:
+            await self._client.aclose()
+            self._client = None
 
     async def generate(
         self,
@@ -56,31 +75,31 @@ class MinimaxClient:
         }
 
         try:
-            async with httpx.AsyncClient(timeout=self.timeout) as client:
-                response = await client.post(
-                    f"{self.base_url}/chat/completions",
-                    headers={
-                        "Authorization": f"Bearer {self.api_key}",
-                        "Content-Type": "application/json"
-                    },
-                    json=payload
-                )
+            client = await self._get_client()
+            response = await client.post(
+                f"{self.base_url}/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {self.api_key}",
+                    "Content-Type": "application/json"
+                },
+                json=payload
+            )
 
-                if response.status_code != 200:
-                    error_detail = response.json()
-                    self.logger.error(f"Minimax API 错误: {error_detail}")
-                    return {
-                        "content": "",
-                        "error": error_detail.get("error", {}).get("message", str(error_detail))
-                    }
-
-                result = response.json()
-
+            if response.status_code != 200:
+                error_detail = response.json()
+                self.logger.error(f"Minimax API 错误: {error_detail}")
                 return {
-                    "content": result.get("choices", [{}])[0].get("message", {}).get("content", ""),
-                    "model": self.model,
-                    "usage": result.get("usage", {})
+                    "content": "",
+                    "error": error_detail.get("error", {}).get("message", str(error_detail))
                 }
+
+            result = response.json()
+
+            return {
+                "content": result.get("choices", [{}])[0].get("message", {}).get("content", ""),
+                "model": self.model,
+                "usage": result.get("usage", {})
+            }
 
         except httpx.TimeoutException:
             self.logger.error("Minimax API 请求超时")
@@ -123,3 +142,15 @@ class MinimaxClient:
     def set_model(self, model: str) -> None:
         """设置模型"""
         self.model = model
+
+
+# 全局单例
+_minimax_client: Optional[MinimaxClient] = None
+
+
+def get_minimax_client() -> MinimaxClient:
+    """获取 Minimax 客户端单例"""
+    global _minimax_client
+    if _minimax_client is None:
+        _minimax_client = MinimaxClient()
+    return _minimax_client

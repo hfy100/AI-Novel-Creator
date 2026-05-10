@@ -15,6 +15,9 @@ class Settings(BaseSettings):
     minimax_model: str = "MiniMax-M2.7"
     minimax_timeout: int = 120
 
+    # 日志配置
+    log_level: str = "INFO"
+
     # 数据库配置
     database_url: str = "sqlite:///./novel_creator.db"
 
