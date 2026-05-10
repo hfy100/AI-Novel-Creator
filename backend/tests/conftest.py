@@ -15,6 +15,9 @@ import os
 # 确保唯一的 backend 路径
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
+# 启用测试模式：API_KEYS 为测试 Key
+os.environ["API_KEYS"] = "test-api-key"
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -92,7 +95,7 @@ def client(db):
     app.dependency_overrides[get_db] = override_get_db
 
     try:
-        with TestClient(app) as c:
+        with TestClient(app, headers={"X-API-Key": "test-api-key"}) as c:
             yield c
     finally:
         app.dependency_overrides.clear()

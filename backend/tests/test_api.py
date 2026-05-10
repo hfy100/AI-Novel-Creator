@@ -17,6 +17,9 @@ class TestHealthEndpoint:
         data = response.json()
         assert "version" in data
         assert data["version"] == "0.2.0"
+        # root 端点不再暴露 docs/auth_enabled 等敏感信息
+        assert "auth_enabled" not in data
+        assert "docs" not in data
 
 
 class TestProjectAPI:
