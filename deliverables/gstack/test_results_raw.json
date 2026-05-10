@@ -1,0 +1,131 @@
+{
+  "steps": [
+    {
+      "id": "S1",
+      "name": "首页加载",
+      "action": "访问 http://localhost:3000",
+      "expected": "显示项目列表",
+      "actual": "标题: 多Agent协作小说创作平台",
+      "response_ms": 699,
+      "status": "PASS",
+      "screenshot": "c:\\Users\\Aaaaaaa\\Documents\\trae_projects\\ai-novel-creator\\test_screenshots\\01_home.png",
+      "detail": "",
+      "time": "12:55:06"
+    },
+    {
+      "id": "S2",
+      "name": "创建新项目",
+      "action": "填写表单并创建",
+      "expected": "项目创建成功",
+      "actual": "项目ID: 49, 对话框关闭: True",
+      "response_ms": 1633,
+      "status": "PASS",
+      "screenshot": "c:\\Users\\Aaaaaaa\\Documents\\trae_projects\\ai-novel-creator\\test_screenshots\\03_project_created.png",
+      "detail": "对话框: 862ms, 提交: 771ms",
+      "time": "12:55:10"
+    },
+    {
+      "id": "S3",
+      "name": "世界观设定",
+      "action": "填写基本信息+地理环境并保存",
+      "expected": "保存成功",
+      "actual": "导航: 643ms, 保存: 2053ms",
+      "response_ms": 2696,
+      "status": "PASS",
+      "screenshot": "c:\\Users\\Aaaaaaa\\Documents\\trae_projects\\ai-novel-creator\\test_screenshots\\04_worldbuilding.png",
+      "detail": "",
+      "time": "12:55:15"
+    },
+    {
+      "id": "S4",
+      "name": "时间线管理",
+      "action": "创建2个时间线事件",
+      "expected": "事件创建并显示",
+      "actual": "事件1: OK, 事件2: OK",
+      "response_ms": 3357,
+      "status": "PASS",
+      "screenshot": "c:\\Users\\Aaaaaaa\\Documents\\trae_projects\\ai-novel-creator\\test_screenshots\\05_timeline.png",
+      "detail": "",
+      "time": "12:55:26"
+    },
+    {
+      "id": "S5",
+      "name": "角色管理",
+      "action": "创建2个角色",
+      "expected": "角色创建并显示",
+      "actual": "李明: OK, 苏晴: OK",
+      "response_ms": 3350,
+      "status": "PASS",
+      "screenshot": "c:\\Users\\Aaaaaaa\\Documents\\trae_projects\\ai-novel-creator\\test_screenshots\\06_characters.png",
+      "detail": "",
+      "time": "12:55:40"
+    },
+    {
+      "id": "S6",
+      "name": "大纲管理",
+      "action": "创建2个大纲条目",
+      "expected": "大纲创建并显示",
+      "actual": "第一章: OK, 第二章: OK",
+      "response_ms": 3338,
+      "status": "PASS",
+      "screenshot": "c:\\Users\\Aaaaaaa\\Documents\\trae_projects\\ai-novel-creator\\test_screenshots\\07_outline.png",
+      "detail": "",
+      "time": "12:55:50"
+    },
+    {
+      "id": "S7",
+      "name": "章节编辑",
+      "action": "在编辑器中输入808字小说内容",
+      "expected": "内容输入成功",
+      "actual": "导航: 703ms, 点击: 2059ms, 输入: 2319ms, 字数: 808",
+      "response_ms": 5081,
+      "status": "PASS",
+      "screenshot": "c:\\Users\\Aaaaaaa\\Documents\\trae_projects\\ai-novel-creator\\test_screenshots\\08_chapter_editor.png",
+      "detail": "",
+      "time": "12:56:03"
+    },
+    {
+      "id": "S8",
+      "name": "数据持久化",
+      "action": "重新访问各页面验证数据",
+      "expected": "所有数据完整保存",
+      "actual": "时间线: OK, 角色: OK, 大纲: OK",
+      "response_ms": 5152,
+      "status": "PASS",
+      "screenshot": "c:\\Users\\Aaaaaaa\\Documents\\trae_projects\\ai-novel-creator\\test_screenshots\\09_persistence.png",
+      "detail": "",
+      "time": "12:56:09"
+    },
+    {
+      "id": "S9",
+      "name": "导出功能",
+      "action": "TXT + DOCX + Markdown导出",
+      "expected": "三种格式导出成功，内容完整",
+      "actual": "TXT: 18ms (OK, 885B)\nDOCX: 42ms (OK, 38194B)\nMD: 19ms (OK, 828B)",
+      "response_ms": 79,
+      "status": "PASS",
+      "screenshot": null,
+      "detail": "TXT预览: 《测试小说_125507》\n\n========================================\n第1章\n========================================\n\n曙光号静静地悬浮在地球轨道空间站的泊位上，银白色的船身在阳光下熠熠生辉。这艘长达三百米的巨型飞船...",
+      "time": "12:56:09"
+    }
+  ],
+  "summary": {
+    "total": 9,
+    "passed": 9,
+    "failed": 0,
+    "times": [
+      699,
+      1633,
+      2696,
+      3357,
+      3350,
+      3338,
+      5081,
+      5152,
+      79
+    ],
+    "avg_ms": 2820,
+    "max_ms": 5152,
+    "pass_rate": "100.0%"
+  }
+}

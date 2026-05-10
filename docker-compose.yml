@@ -13,7 +13,7 @@ services:
       - DATABASE_URL=sqlite:///./data/novel_creator.db
       - DEBUG=${DEBUG:-false}
       - API_AUTH_ENABLED=${API_AUTH_ENABLED:-true}
-      - API_KEYS=${API_KEYS:-novel-creator-api-key-2026}
+      - API_KEYS=${API_KEYS:?ERROR: API_KEYS must be set with a secure random key}
       - LOG_LEVEL=${LOG_LEVEL:-INFO}
     volumes:
       - backend_data:/app/data
@@ -45,9 +45,14 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        - VITE_API_KEY=${API_KEYS:?ERROR: API_KEYS must be set with a secure random key}
+        - VITE_API_BASE_URL=
     container_name: novel-creator-frontend
     ports:
       - "3000:80"
+    environment:
+      - API_PROXY_KEY=${API_KEYS:?ERROR: API_KEYS must be set with a secure random key}
     depends_on:
       backend:
         condition: service_healthy
@@ -81,6 +86,8 @@ services:
       - "9090:9090"
     volumes:
       - prometheus_data:/prometheus
+      - ./backend/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./backend/alerting_rules.yml:/etc/prometheus/alerting_rules.yml:ro
     networks:
       - novel-network
     command:
@@ -97,9 +104,11 @@ services:
       - "3001:3000"
     environment:
       - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
-      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-changeme}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD must be set}
     volumes:
       - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ./monitoring/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
     depends_on:
       - prometheus
     networks:
