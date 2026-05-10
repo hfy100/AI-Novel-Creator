@@ -12,6 +12,8 @@ import {
   Loader2,
   PenLine,
   ListTree,
+  Clock,
+  Map,
 } from 'lucide-react';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { StatusBadge } from '@/components/shared/StatusBadge';
@@ -41,10 +43,12 @@ interface FlowStep {
 
 const STEPS: FlowStep[] = [
   { label: '需求收集', path: 'collect', icon: <FileText className="h-4 w-4" /> },
+  { label: '世界观设定', path: 'worldbuilding', icon: <Map className="h-4 w-4" /> },
   { label: '角色管理', path: 'characters', icon: <Users className="h-4 w-4" /> },
+  { label: '故事时间线', path: 'timeline', icon: <Clock className="h-4 w-4" /> },
   { label: '大纲生成', path: 'outline', icon: <ListTree className="h-4 w-4" /> },
   { label: '开始写作', path: 'edit', icon: <PenLine className="h-4 w-4" /> },
-  { label: '角色对话', path: 'interact', icon: <Globe className="h-4 w-4" /> },
+  { label: '角色交互', path: 'interact', icon: <Globe className="h-4 w-4" /> },
 ];
 
 export default function ProjectPage() {
@@ -65,12 +69,13 @@ export default function ProjectPage() {
   }, [projectId]);
 
   const chapters = getChapters(projectId);
+  const safeChapters = Array.isArray(chapters) ? chapters : [];
   const project = currentProject;
   const loading = projectLoading && !project;
 
-  const totalWords = chapters.reduce((sum, ch) => sum + (ch.word_count || 0), 0);
-  const completionPct = chapters.length > 0
-    ? Math.round((chapters.filter((ch) => ch.status === 'completed').length / chapters.length) * 100)
+  const totalWords = safeChapters.reduce((sum, ch) => sum + (ch.word_count || 0), 0);
+  const completionPct = safeChapters.length > 0
+    ? Math.round((safeChapters.filter((ch) => ch.status === 'completed').length / safeChapters.length) * 100)
     : 0;
 
   const handleGenerateOutline = async () => {
@@ -113,9 +118,11 @@ export default function ProjectPage() {
   const stepStatus = (stepIdx: number): 'done' | 'current' | 'pending' => {
     if (!project) return 'pending';
     if (stepIdx === 0) return project.initial_concept ? 'done' : 'current';
-    if (stepIdx === 1) return chapters.length > 0 || stepStatus(0) === 'done' ? 'done' : 'pending';
-    if (stepIdx === 2) return chapters.length > 0 ? 'done' : 'pending';
-    if (stepIdx === 3) return chapters.some((c) => c.content) ? 'done' : 'pending';
+    if (stepIdx === 1) return project.world_setting && Object.keys(project.world_setting).length > 0 ? 'done' : 'pending';
+    if (stepIdx === 2) return safeChapters.length > 0 || stepStatus(1) === 'done' ? 'done' : 'pending';
+    if (stepIdx === 3) return stepStatus(2) === 'done' ? 'done' : 'pending';
+    if (stepIdx === 4) return safeChapters.length > 0 ? 'done' : 'pending';
+    if (stepIdx === 5) return safeChapters.some((c) => c.content) ? 'done' : 'pending';
     return 'pending';
   };
 
@@ -177,7 +184,7 @@ export default function ProjectPage() {
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <BookOpen className="h-4 w-4" /> 章节数
             </div>
-            <p className="mt-1 text-2xl font-bold">{chapters.length}</p>
+            <p className="mt-1 text-2xl font-bold">{safeChapters.length}</p>
           </CardContent>
         </Card>
         <Card>
@@ -207,13 +214,13 @@ export default function ProjectPage() {
               <CardTitle className="text-base">章节列表</CardTitle>
             </CardHeader>
             <CardContent>
-              {chapters.length === 0 ? (
+              {safeChapters.length === 0 ? (
                 <div className="py-8 text-center text-sm text-muted-foreground">
                   暂无章节，请先生成大纲或开始写作
                 </div>
               ) : (
                 <div className="space-y-1">
-                  {chapters.map((ch) => (
+                  {safeChapters.map((ch) => (
                     <button
                       key={ch.id}
                       onClick={() => navigate(`/project/${id}/edit`)}

@@ -14,6 +14,7 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -249,6 +250,7 @@ const Home: React.FC = () => {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>创建新项目</DialogTitle>
+            <DialogDescription>输入项目名称和类型，开始你的 AI 小说创作</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-2">

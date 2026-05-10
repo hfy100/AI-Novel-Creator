@@ -1,64 +1,39 @@
-import React, { Suspense, Component, useState, useEffect, useCallback } from 'react';
-import { BrowserRouter, Routes, Route, useNavigate, Link } from 'react-router-dom';
-import { Layout, Typography, Button, Result, Breadcrumb, Skeleton, Tooltip, Badge } from 'antd';
-import { BookOutlined, PlusOutlined, HomeOutlined } from '@ant-design/icons';
+import React, { Suspense, useState, useEffect, useCallback } from 'react';
+import { BrowserRouter, Routes, Route, useNavigate, Link, useLocation } from 'react-router-dom';
+import { BookOpen, Plus, Home } from 'lucide-react';
 import { healthAPI } from './api/health';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Skeleton } from '@/components/ui/skeleton';
+import { ErrorBoundary } from '@/components/shared/ErrorBoundary';
 
-const Home = React.lazy(() => import('./pages/Home'));
+const HomePage = React.lazy(() => import('./pages/Home'));
 const Project = React.lazy(() => import('./pages/Project'));
 const Collect = React.lazy(() => import('./pages/Collect'));
 const Interact = React.lazy(() => import('./pages/Interact'));
 const Edit = React.lazy(() => import('./pages/Edit/index'));
 const Characters = React.lazy(() => import('./pages/Characters'));
 const Outline = React.lazy(() => import('./pages/Outline'));
+const Worldbuilding = React.lazy(() => import('./pages/Worldbuilding'));
+const Timeline = React.lazy(() => import('./pages/Timeline'));
 const Settings = React.lazy(() => import('./pages/Settings'));
 
-const { Header, Content, Footer } = Layout;
-const { Title } = Typography;
-
+// ---- Loading skeleton ----
 const PageSkeleton = () => (
-  <div style={{ padding: '20px 0' }}>
-    <Skeleton active paragraph={{ rows: 3 }} />
-    <Skeleton active paragraph={{ rows: 6 }} style={{ marginTop: 24 }} />
+  <div className="space-y-6 py-5">
+    <Skeleton className="h-6 w-48" />
+    <Skeleton className="h-4 w-full" />
+    <Skeleton className="h-4 w-3/4" />
+    <div className="mt-6 space-y-4">
+      <Skeleton className="h-24 w-full" />
+      <Skeleton className="h-24 w-full" />
+      <Skeleton className="h-24 w-full" />
+    </div>
   </div>
 );
 
-class ErrorBoundary extends Component<
-  { children: React.ReactNode },
-  { hasError: boolean; error: Error | null }
-> {
-  state = { hasError: false, error: null as Error | null };
-
-  static getDerivedStateFromError(error: Error) {
-    return { hasError: true, error };
-  }
-
-  handleReload = () => {
-    window.location.reload();
-  };
-
-  render() {
-    if (this.state.hasError) {
-      return (
-        <Result
-          status="error"
-          title="页面出错了"
-          subTitle={this.state.error?.message || '发生了未知错误'}
-          extra={[
-            <Button key="reload" type="primary" onClick={this.handleReload}>
-              刷新页面
-            </Button>,
-            <Button key="home" onClick={() => (window.location.href = '/')}>
-              返回首页
-            </Button>,
-          ]}
-        />
-      );
-    }
-    return this.props.children;
-  }
-}
-
+// ---- Breadcrumb ----
 const breadcrumbNameMap: Record<string, string> = {
   '': '首页',
   collect: '需求收集',
@@ -66,30 +41,50 @@ const breadcrumbNameMap: Record<string, string> = {
   interact: '角色交互',
   edit: '内容编辑',
   outline: '大纲管理',
+  worldbuilding: '世界观设定',
+  timeline: '故事时间线',
 };
 
 const AppBreadcrumb: React.FC = () => {
-  const { pathname } = window.location;
+  const location = useLocation();
 
-  const pathSnippets = pathname.split('/').filter((i) => i);
-  const breadcrumbItems = [
-    { title: <Link to="/"><HomeOutlined /> 首页</Link> },
-  ];
+  const pathSnippets = location.pathname.split('/').filter((i) => i);
+  const items: { label: React.ReactNode; isLast: boolean }[] = [];
+
+  items.push({ label: <Link to="/" className="flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors"><Home className="h-3.5 w-3.5" /> 首页</Link>, isLast: false });
 
   if (pathSnippets.length >= 2 && pathSnippets[0] === 'project') {
-    breadcrumbItems.push({
-      title: <Link to={`/project/${pathSnippets[1]}`}>项目</Link>,
+    items.push({
+      label: <Link to={`/project/${pathSnippets[1]}`} className="text-muted-foreground hover:text-foreground transition-colors">项目</Link>,
+      isLast: pathSnippets.length === 2,
     });
   }
 
   if (pathSnippets.length >= 3) {
     const subPage = pathSnippets[2];
-    breadcrumbItems.push({
-      title: <span>{breadcrumbNameMap[subPage] || subPage}</span>,
+    items.push({
+      label: <span className="text-foreground">{breadcrumbNameMap[subPage] || subPage}</span>,
+      isLast: true,
     });
   }
 
-  return <Breadcrumb items={breadcrumbItems} style={{ marginBottom: 16 }} />;
+  return (
+    <nav className="flex items-center gap-1.5 text-sm mb-4" aria-label="breadcrumb">
+      {items.map((item, idx) => (
+        <React.Fragment key={idx}>
+          {idx > 0 && <span className="text-muted-foreground/50">/</span>}
+          {item.label}
+        </React.Fragment>
+      ))}
+    </nav>
+  );
+};
+
+// ---- Header ----
+const aiStatusConfig = {
+  null: { variant: 'outline' as const, label: '检测中...', dotClass: 'bg-muted-foreground' },
+  false: { variant: 'destructive' as const, label: 'AI 服务异常', dotClass: 'bg-destructive' },
+  true: { variant: 'outline' as const, label: 'AI 服务正常', dotClass: 'bg-success' },
 };
 
 const AppHeader: React.FC = () => {
@@ -111,69 +106,99 @@ const AppHeader: React.FC = () => {
     return () => clearInterval(interval);
   }, [checkHealth]);
 
+  const statusKey = aiHealthy === null ? 'null' : aiHealthy ? 'true' : 'false';
+  const status = aiStatusConfig[statusKey];
+
   return (
-    <Header style={{ display: 'flex', alignItems: 'center' }}>
+    <header className="flex items-center h-14 px-6 bg-primary text-primary-foreground border-b border-border/10 shrink-0">
       <div
-        style={{ display: 'flex', alignItems: 'center', flex: 1, cursor: 'pointer' }}
+        className="flex items-center gap-2 flex-1 cursor-pointer select-none"
         onClick={() => navigate('/')}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => e.key === 'Enter' && navigate('/')}
       >
-        <BookOutlined style={{ fontSize: '24px', color: 'white', marginRight: '8px' }} />
-        <Title level={3} style={{ color: 'white', margin: 0 }}>
+        <BookOpen className="h-5 w-5" />
+        <h3 className="text-lg font-semibold tracking-tight m-0">
           多Agent小说创作平台
-        </Title>
-        <Tooltip
-          title={aiHealthy === null ? '检测中...' : aiHealthy ? 'AI 服务正常' : 'AI 服务异常'}
-        >
-          <Badge
-            status={aiHealthy === null ? 'default' : aiHealthy ? 'success' : 'error'}
-            text="AI"
-            style={{ marginLeft: 12 }}
-          />
-        </Tooltip>
+        </h3>
+
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span className="inline-flex items-center gap-1 ml-3">
+                <span className={`inline-block h-2 w-2 rounded-full ${status.dotClass}`} />
+                <Badge variant={status.variant} className="text-[10px] px-1.5 py-0 h-4 leading-none">
+                  AI
+                </Badge>
+              </span>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">
+              <p>{status.label}</p>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
       </div>
-      <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate('/')}>
+
+      <Button
+        variant="secondary"
+        size="sm"
+        onClick={() => navigate('/')}
+        className="gap-1"
+      >
+        <Plus className="h-4 w-4" />
         新建项目
       </Button>
-    </Header>
+    </header>
   );
 };
 
+// ---- 404 ----
 const NotFound: React.FC = () => (
-  <Result
-    status="404"
-    title="404"
-    subTitle="页面不存在"
-    extra={<Button type="primary" href="/">返回首页</Button>}
-  />
+  <div className="flex flex-col items-center justify-center gap-4 py-20">
+    <div className="text-8xl font-bold text-muted-foreground/30 select-none">404</div>
+    <h2 className="text-xl font-semibold">页面不存在</h2>
+    <p className="text-sm text-muted-foreground">您访问的页面可能已被移除或地址有误</p>
+    <Button asChild className="mt-2">
+      <Link to="/">返回首页</Link>
+    </Button>
+  </div>
 );
 
+// ---- App ----
 const App: React.FC = () => {
   return (
     <BrowserRouter>
-      <ErrorBoundary>
-        <Layout className="layout">
-          <AppHeader />
-          <Content style={{ padding: '20px 50px', minHeight: 'calc(100vh - 134px)' }}>
-            <AppBreadcrumb />
-            <Suspense fallback={<PageSkeleton />}>
-              <Routes>
-                <Route path="/" element={<Home />} />
-                <Route path="/project/:id" element={<Project />} />
-                <Route path="/project/:id/collect" element={<Collect />} />
-                <Route path="/project/:id/characters" element={<Characters />} />
-                <Route path="/project/:id/interact" element={<Interact />} />
-                <Route path="/project/:id/edit" element={<Edit />} />
-                <Route path="/project/:id/outline" element={<Outline />} />
-                <Route path="/settings" element={<Settings />} />
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-            </Suspense>
-          </Content>
-          <Footer style={{ textAlign: 'center' }}>
-            多Agent协作小说创作平台 ©2026 - Powered by Minimax API
-          </Footer>
-        </Layout>
-      </ErrorBoundary>
+      <TooltipProvider>
+        <ErrorBoundary>
+          <div className="flex flex-col min-h-screen bg-background text-foreground">
+            <AppHeader />
+
+            <main className="flex-1 px-6 md:px-12 py-5 min-h-[calc(100vh-134px)]">
+              <AppBreadcrumb />
+              <Suspense fallback={<PageSkeleton />}>
+                <Routes>
+                  <Route path="/" element={<HomePage />} />
+                  <Route path="/project/:id" element={<Project />} />
+                  <Route path="/project/:id/collect" element={<Collect />} />
+                  <Route path="/project/:id/characters" element={<Characters />} />
+                  <Route path="/project/:id/interact" element={<Interact />} />
+                  <Route path="/project/:id/edit" element={<Edit />} />
+                  <Route path="/project/:id/outline" element={<Outline />} />
+                  <Route path="/project/:id/worldbuilding" element={<Worldbuilding />} />
+                  <Route path="/project/:id/timeline" element={<Timeline />} />
+                  <Route path="/settings" element={<Settings />} />
+                  <Route path="*" element={<NotFound />} />
+                </Routes>
+              </Suspense>
+            </main>
+
+            <footer className="text-center text-xs text-muted-foreground py-4 border-t border-border">
+              多Agent协作小说创作平台 ©2026 - Powered by Minimax API
+            </footer>
+          </div>
+        </ErrorBoundary>
+      </TooltipProvider>
     </BrowserRouter>
   );
 };

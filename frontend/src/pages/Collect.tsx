@@ -17,7 +17,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
-import { worldbuildingAPI, characterGenAPI } from '@/api/tasks';
+import { worldbuildingAPI } from '@/api/worldbuilding';
+import { characterGenAPI } from '@/api/characters';
 import { projectAPI } from '@/api/projects';
 import { GENRE_OPTIONS } from '@/constants';
 import type { ProjectUpdate } from '@/types';

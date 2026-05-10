@@ -79,6 +79,7 @@ export function MainEditor({
             </div>
           )}
           <NovelEditor
+            key={selectedChapterId}
             content={content}
             onContentChange={handleContentChange}
             readOnly={false}
@@ -89,7 +90,7 @@ export function MainEditor({
 
         <div className="flex items-center justify-between border-t bg-background px-3 py-1 text-xs text-muted-foreground">
           <span>
-            {content.replace(/<[^>]*>/g, '').replace(/\s/g, '').length} 字
+            {editorInstance?.storage?.characterCount?.characters() ?? 0} 字
           </span>
           <span className="flex items-center gap-2">
             {saving && <span className="text-yellow-500">保存中...</span>}

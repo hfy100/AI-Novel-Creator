@@ -11,6 +11,17 @@ import { useUIStore } from '@/stores/uiStore';
 import { chapterAPI } from '@/api/chapters';
 import type { Chapter } from '@/types';
 
+/**
+ * FH-02: 计算 HTML 内容中的纯文本字数
+ * 使用 DOMParser 而非正则，更可靠
+ */
+function countCharacters(html: string): number {
+  if (!html) return 0;
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(html, 'text/html');
+  return doc.body.innerText.length;
+}
+
 export default function EditPage() {
   const { id } = useParams<{ id: string }>();
   const projectId = parseInt(id || '0');
@@ -30,23 +41,24 @@ export default function EditPage() {
     }
   }, [projectId, fetchChapters]);
 
-  useEffect(() => {
-    // Auto-select first chapter if none selected
-    if (chapters.length > 0 && !currentChapterId) {
-      const sorted = [...chapters].sort((a, b) => a.order - b.order);
-      selectChapter(sorted[0]);
-    }
-  }, [chapters.length]);
-
   const selectChapter = useCallback((chapter: Chapter) => {
     setCurrentChapterId(chapter.id);
     setContent(chapter.content || '');
     setHasUnsavedChanges(false);
   }, [setCurrentChapterId, setHasUnsavedChanges]);
 
+  useEffect(() => {
+    // Auto-select first chapter if none selected
+    if (chapters.length > 0 && !currentChapterId) {
+      const sorted = [...chapters].sort((a, b) => a.order - b.order);
+      selectChapter(sorted[0]);
+    }
+  }, [chapters.length, currentChapterId, selectChapter]);
+
   const handleContentChange = useCallback((newContent: string) => {
     setContent(newContent);
-  }, []);
+    setHasUnsavedChanges(true);
+  }, [setHasUnsavedChanges]);
 
   const handleSave = useCallback(async () => {
     if (!currentChapterId) return;
@@ -90,6 +102,17 @@ export default function EditPage() {
     await updateChapter(projectId, chapterId, { title });
   }, [projectId, updateChapter]);
 
+  const handleReorderChapters = useCallback(async (reordered: Chapter[]) => {
+    // Optimistic update: update each chapter's order
+    for (let i = 0; i < reordered.length; i++) {
+      if (reordered[i].order !== i) {
+        chapterAPI.update(reordered[i].id, { order: i }).catch(() => {});
+      }
+    }
+    // Refresh chapters from server
+    fetchChapters(projectId);
+  }, [fetchChapters, projectId]);
+
   const handleApplyAiResult = useCallback((newContent: string) => {
     setContent(newContent);
     setHasUnsavedChanges(true);
@@ -112,6 +135,7 @@ export default function EditPage() {
               onCreateChapter={handleCreateChapter}
               onDeleteChapter={handleDeleteChapter}
               onRenameChapter={handleRenameChapter}
+              onReorderChapters={handleReorderChapters}
               hasUnsavedChanges={hasUnsavedChanges}
             />
           </Panel>
@@ -148,7 +172,7 @@ export default function EditPage() {
         <div className="flex items-center justify-between border-t bg-background px-4 py-1 text-xs text-muted-foreground">
           <div className="flex items-center gap-4">
             <span>{chapters.length} 章</span>
-            <span>{content.replace(/<[^>]*>/g, '').replace(/\s/g, '').length} 字</span>
+            <span>{countCharacters(content)} 字</span>
             {hasUnsavedChanges && <span className="text-yellow-500">未保存更改</span>}
             {!hasUnsavedChanges && currentChapterId && <span className="text-green-500">已保存</span>}
           </div>

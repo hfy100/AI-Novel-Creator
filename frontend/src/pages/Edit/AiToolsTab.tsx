@@ -1,10 +1,42 @@
-import { Loader2, Sparkles, ShieldCheck, Maximize2, PenLine, BarChart3 } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import {
+  Loader2,
+  Sparkles,
+  ShieldCheck,
+  Maximize2,
+  PenLine,
+  BarChart3,
+  MessageSquare,
+  Palette,
+  Compass,
+  Mic,
+  Check,
+  X,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogDescription,
+} from '@/components/ui/dialog';
 import { useAiEdit } from '@/hooks/useAiEdit';
 import { useQualityAnalysis } from '@/hooks/useQualityAnalysis';
+import { useCharacter } from '@/hooks/useCharacter';
 import type { QualityMetrics } from '@/types';
 
 interface AiToolsTabProps {
@@ -18,6 +50,10 @@ const AI_ACTIONS = [
   { action: 'check_consistency', label: '一致性检查', icon: ShieldCheck, description: '检查情节和人物一致性' },
   { action: 'expand', label: '扩展内容', icon: Maximize2, description: '丰富细节和描写' },
   { action: 'continue', label: 'AI 续写', icon: PenLine, description: '智能续写后续情节' },
+  { action: 'generate_dialogue', label: '生成对话', icon: MessageSquare, description: '根据上下文生成角色对话' },
+  { action: 'style_check', label: '风格检查', icon: Palette, description: '检查并修复写作风格' },
+  { action: 'plot_suggest', label: '情节建议', icon: Compass, description: '提供情节发展方向' },
+  { action: 'character_voice', label: '角色语气', icon: Mic, description: '以指定角色语气改写' },
 ] as const;
 
 function QualityCard({ metrics, onClear }: { metrics: QualityMetrics; onClear: () => void }) {
@@ -81,17 +117,77 @@ function QualityCard({ metrics, onClear }: { metrics: QualityMetrics; onClear: (
 export function AiToolsTab({ content, projectId, onApplyResult }: AiToolsTabProps) {
   const aiEdit = useAiEdit();
   const quality = useQualityAnalysis();
+  const { getCharacters, fetchCharacters } = useCharacter();
+
+  const [customInstruction, setCustomInstruction] = useState('');
+  const [characterName, setCharacterName] = useState('');
+
+  // Preview diff dialog
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewResult, setPreviewResult] = useState('');
+  const [previewAction, setPreviewAction] = useState('');
+
+  const characters = getCharacters(projectId);
+
+  // Fetch characters on mount
+  useEffect(() => {
+    if (projectId) fetchCharacters(projectId);
+  }, [projectId, fetchCharacters]);
 
   const handleAiAction = async (action: string) => {
     if (!content.trim()) return;
-    const result = await aiEdit.execute({
+
+    const requestData: {
+      action: string;
+      content: string;
+      project_id: number;
+      style?: string;
+      character_name?: string;
+      custom_instruction?: string;
+    } = {
       action,
       content,
       project_id: projectId,
-    });
-    if (result?.status === 'success' && result.content) {
-      onApplyResult(result.content as string);
+    };
+
+    // Add character_name for character_voice action
+    if (action === 'character_voice' && characterName) {
+      requestData.character_name = characterName;
     }
+
+    // Add custom instruction if provided
+    if (customInstruction.trim()) {
+      requestData.custom_instruction = customInstruction.trim();
+    }
+
+    const result = await aiEdit.execute(requestData);
+
+    if (result?.status === 'success' && result.content) {
+      const resultContent = result.content as string;
+
+      // For check_consistency, style_check, and plot_suggest, show preview
+      if (['check_consistency', 'style_check', 'plot_suggest'].includes(action)) {
+        setPreviewResult(resultContent);
+        setPreviewAction(action);
+        setPreviewOpen(true);
+      } else {
+        // For other actions, show preview diff before applying
+        setPreviewResult(resultContent);
+        setPreviewAction(action);
+        setPreviewOpen(true);
+      }
+    }
+  };
+
+  const handleApplyPreview = () => {
+    onApplyResult(previewResult);
+    setPreviewOpen(false);
+    setPreviewResult('');
+  };
+
+  const handleRejectPreview = () => {
+    setPreviewOpen(false);
+    setPreviewResult('');
   };
 
   return (
@@ -115,6 +211,37 @@ export function AiToolsTab({ content, projectId, onApplyResult }: AiToolsTabProp
             <p className="px-1 text-xs text-muted-foreground">{description}</p>
           </div>
         ))}
+
+        <Separator className="my-2" />
+
+        {/* Character Voice Selector */}
+        <div className="space-y-2">
+          <Label className="text-xs">角色语气（用于"角色语气"功能）</Label>
+          <Select value={characterName} onValueChange={setCharacterName}>
+            <SelectTrigger>
+              <SelectValue placeholder="选择角色..." />
+            </SelectTrigger>
+            <SelectContent>
+              {characters.map((char) => (
+                <SelectItem key={char.id} value={char.name}>
+                  {char.name} ({char.role})
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Custom Instruction */}
+        <div className="space-y-2">
+          <Label className="text-xs">自定义指令（可选）</Label>
+          <Textarea
+            value={customInstruction}
+            onChange={(e) => setCustomInstruction(e.target.value)}
+            placeholder="给AI额外的指令，例如：保持古风风格..."
+            rows={2}
+            className="text-xs"
+          />
+        </div>
 
         <Separator className="my-2" />
 
@@ -145,6 +272,40 @@ export function AiToolsTab({ content, projectId, onApplyResult }: AiToolsTabProp
           <p className="text-xs text-destructive">{quality.error}</p>
         )}
       </div>
+
+      {/* Preview Diff Dialog */}
+      <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
+        <DialogContent className="max-w-2xl max-h-[80vh]">
+          <DialogHeader>
+            <DialogTitle>
+              AI 结果预览
+              {previewAction && (
+                <Badge variant="secondary" className="ml-2">
+                  {AI_ACTIONS.find((a) => a.action === previewAction)?.label || previewAction}
+                </Badge>
+              )}
+            </DialogTitle>
+            <DialogDescription>
+              查看AI生成的内容，确认后应用到编辑器
+            </DialogDescription>
+          </DialogHeader>
+          <div className="max-h-[50vh] overflow-y-auto">
+            <pre className="whitespace-pre-wrap rounded-md bg-muted p-4 text-sm">
+              {previewResult}
+            </pre>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={handleRejectPreview}>
+              <X className="mr-1 h-4 w-4" />
+              取消
+            </Button>
+            <Button onClick={handleApplyPreview}>
+              <Check className="mr-1 h-4 w-4" />
+              应用
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </ScrollArea>
   );
 }

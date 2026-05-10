@@ -38,6 +38,10 @@ export enum AiEditAction {
   CHECK_CONSISTENCY = 'check_consistency',
   EXPAND = 'expand',
   CONTINUE = 'continue',
+  GENERATE_DIALOGUE = 'generate_dialogue',
+  STYLE_CHECK = 'style_check',
+  PLOT_SUGGEST = 'plot_suggest',
+  CHARACTER_VOICE = 'character_voice',
 }
 
 export enum TaskStatus {

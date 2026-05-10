@@ -25,4 +25,5 @@ export interface ChapterUpdate {
   content?: string;
   word_count?: number;
   status?: string;
+  order?: number;
 }

@@ -107,6 +107,14 @@ export default function Characters() {
     }
   };
 
+  const handleCreateDialogClose = (open: boolean) => {
+    if (!open) {
+      // Reset form when closing dialog
+      setCreateForm({ name: '', role: 'protagonist', background: '', motivation: '', speech_style: '' });
+    }
+    setCreateDialogOpen(open);
+  };
+
   const handleAiGenerate = async () => {
     const result = await generateCharacter({
       project_id: projectId,
@@ -237,7 +245,7 @@ export default function Characters() {
                       <SelectTrigger>
                         <SelectValue placeholder="选择角色类型" />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent position="popper" className="z-[100]">
                         {ROLE_OPTIONS.map((opt) => (
                           <SelectItem key={opt.value} value={opt.value}>
                             {opt.label}
@@ -306,7 +314,7 @@ export default function Characters() {
       </div>
 
       {/* Create Dialog */}
-      <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
+      <Dialog open={createDialogOpen} onOpenChange={handleCreateDialogClose}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>新建角色</DialogTitle>
@@ -330,7 +338,7 @@ export default function Characters() {
                 <SelectTrigger>
                   <SelectValue placeholder="选择角色类型" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent position="popper" className="z-[100]">
                   {ROLE_OPTIONS.map((opt) => (
                     <SelectItem key={opt.value} value={opt.value}>
                       {opt.label}
@@ -366,7 +374,7 @@ export default function Characters() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setCreateDialogOpen(false)}>
+            <Button variant="outline" onClick={() => handleCreateDialogClose(false)}>
               取消
             </Button>
             <Button onClick={handleCreate} disabled={!createForm.name.trim()}>
@@ -390,7 +398,7 @@ export default function Characters() {
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent position="popper" className="z-[100]">
                   {ROLE_OPTIONS.map((opt) => (
                     <SelectItem key={opt.value} value={opt.value}>
                       {opt.label}

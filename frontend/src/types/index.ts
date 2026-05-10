@@ -16,6 +16,7 @@ export type { Outline, OutlineCreate, OutlineUpdate, OutlineGenerateRequest, Out
 export type { ChapterVersion, VersionListItem, VersionListResponse } from './version';
 export type { QualityMetrics, QualityIssue } from './quality';
 export type { HealthResponse } from './health';
+export type { TimelineEvent, TimelineEventCreate, TimelineEventUpdate, TimelineEventType } from './timeline';
 
 // Task & request types
 export type {
@@ -27,6 +28,8 @@ export type {
   WorldbuildingGenerateRequest,
   CharacterGenerateRequest,
   CharacterDialogueRequest,
+  RoleplaySceneRequest,
+  RoleplaySceneResponse,
   NovelChapterResult,
   NovelGenerateResponse,
 } from './task';

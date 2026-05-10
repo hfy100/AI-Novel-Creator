@@ -22,6 +22,7 @@ export interface OutlineUpdate {
   description?: string;
   estimated_word_count?: number;
   order?: number;
+  status?: string;
 }
 
 export interface OutlineGenerateRequest {

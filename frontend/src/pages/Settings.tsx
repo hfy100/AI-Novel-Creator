@@ -1,11 +1,17 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   Sun,
   Moon,
+  Monitor,
   Keyboard,
   Bot,
   Settings2,
   PenLine,
+  Database,
+  Download,
+  Upload,
+  CheckCircle2,
+  AlertCircle,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -19,9 +25,10 @@ import {
   SelectItem,
 } from '@/components/ui/select';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { useUIStore } from '@/stores/uiStore';
+import { projectAPI } from '@/api/projects';
 
 const aiStyles = [
   { value: 'literary', label: '文学性强的小说风格' },
@@ -30,28 +37,191 @@ const aiStyles = [
   { value: 'detailed', label: '细腻描写风格' },
 ];
 
-const shortcuts = [
-  { keys: 'Ctrl + S', action: '保存当前章节' },
-  { keys: 'Ctrl + Z', action: '撤销' },
-  { keys: 'Ctrl + Shift + Z', action: '重做' },
-  { keys: 'Ctrl + B', action: '加粗' },
-  { keys: 'Ctrl + I', action: '斜体' },
-  { keys: 'Ctrl + /', action: 'AI 续写' },
-  { keys: 'Ctrl + Enter', action: 'AI 生成内容' },
-  { keys: 'Ctrl + Shift + C', action: '检查一致性' },
+interface ShortcutItem {
+  id: string;
+  keys: string;
+  action: string;
+}
+
+const defaultShortcuts: ShortcutItem[] = [
+  { id: 'save', keys: 'Ctrl + S', action: '保存当前章节' },
+  { id: 'undo', keys: 'Ctrl + Z', action: '撤销' },
+  { id: 'redo', keys: 'Ctrl + Shift + Z', action: '重做' },
+  { id: 'bold', keys: 'Ctrl + B', action: '加粗' },
+  { id: 'italic', keys: 'Ctrl + I', action: '斜体' },
+  { id: 'aiContinue', keys: 'Ctrl + /', action: 'AI 续写' },
+  { id: 'aiGenerate', keys: 'Ctrl + Enter', action: 'AI 生成内容' },
+  { id: 'checkConsistency', keys: 'Ctrl + Shift + C', action: '检查一致性' },
 ];
 
 const SettingsPage: React.FC = () => {
-  const { theme, toggleTheme, autosaveInterval, setAutosaveInterval } = useUIStore();
+  const { theme, setTheme, autosaveInterval, setAutosaveInterval } = useUIStore();
 
   const [fontSize, setFontSize] = useState(16);
   const [defaultStyle, setDefaultStyle] = useState('literary');
   const [temperature, setTemperature] = useState(0.7);
+  const [shortcuts, setShortcuts] = useState<ShortcutItem[]>(() => {
+    const saved = localStorage.getItem('customShortcuts');
+    return saved ? JSON.parse(saved) : defaultShortcuts;
+  });
+  const [editingShortcut, setEditingShortcut] = useState<string | null>(null);
+  const [backupStatus, setBackupStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [restoreStatus, setRestoreStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [restoreMessage, setRestoreMessage] = useState('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [projects, setProjects] = useState<any[]>([]);
 
   const themeOptions = [
     { value: 'light', label: '浅色', icon: Sun },
     { value: 'dark', label: '深色', icon: Moon },
+    { value: 'system', label: '跟随系统', icon: Monitor },
   ] as const;
+
+  // 加载项目列表
+  React.useEffect(() => {
+    const loadProjects = async () => {
+      try {
+        const data = await projectAPI.list();
+        setProjects(data.items || []);
+      } catch (e) {
+        console.error('加载项目列表失败', e);
+      }
+    };
+    loadProjects();
+  }, []);
+
+  // 导出单个项目备份
+  const handleBackupProject = async (projectId: number) => {
+    setBackupStatus('loading');
+    try {
+      const response = await fetch(`/api/v1/data/backup/project/${projectId}`, {
+        headers: { 'X-API-Key': 'novel-creator-api-key-2026' }
+      });
+      if (!response.ok) throw new Error('备份失败');
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `project_backup_${projectId}.json`;
+      a.click();
+      window.URL.revokeObjectURL(url);
+      setBackupStatus('success');
+      setTimeout(() => setBackupStatus('idle'), 3000);
+    } catch (e) {
+      setBackupStatus('error');
+      setTimeout(() => setBackupStatus('idle'), 3000);
+    }
+  };
+
+  // 导出所有项目备份
+  const handleBackupAll = async () => {
+    setBackupStatus('loading');
+    try {
+      const response = await fetch('/api/v1/data/backup/all', {
+        headers: { 'X-API-Key': 'novel-creator-api-key-2026' }
+      });
+      if (!response.ok) throw new Error('备份失败');
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `all_projects_backup_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      window.URL.revokeObjectURL(url);
+      setBackupStatus('success');
+      setTimeout(() => setBackupStatus('idle'), 3000);
+    } catch (e) {
+      setBackupStatus('error');
+      setTimeout(() => setBackupStatus('idle'), 3000);
+    }
+  };
+
+  // 从备份恢复
+  const handleRestoreBackup = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    setRestoreStatus('loading');
+    setRestoreMessage('');
+    
+    try {
+      // 读取文件内容
+      const text = await file.text();
+      const backupData = JSON.parse(text);
+      
+      // 发送JSON数据
+      const response = await fetch('/api/v1/data/restore', {
+        method: 'POST',
+        headers: { 
+          'X-API-Key': 'novel-creator-api-key-2026',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(backupData)
+      });
+      
+      const result = await response.json();
+      
+      if (!response.ok) throw new Error(result.detail || '恢复失败');
+      
+      setRestoreStatus('success');
+      setRestoreMessage(`项目"${result.project_name}"恢复成功！恢复了 ${result.restored_items.characters} 个角色、${result.restored_items.chapters} 个章节。`);
+      
+      // 刷新项目列表
+      const data = await projectAPI.list();
+      setProjects(data.items || []);
+      
+      setTimeout(() => {
+        setRestoreStatus('idle');
+        setRestoreMessage('');
+      }, 5000);
+    } catch (e: any) {
+      setRestoreStatus('error');
+      setRestoreMessage(e.message || '恢复失败');
+      setTimeout(() => {
+        setRestoreStatus('idle');
+        setRestoreMessage('');
+      }, 5000);
+    }
+    
+    // 清空文件输入
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  // 快捷键录制
+  const handleKeyDown = (e: React.KeyboardEvent, shortcutId: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    const keys: string[] = [];
+    if (e.ctrlKey) keys.push('Ctrl');
+    if (e.shiftKey) keys.push('Shift');
+    if (e.altKey) keys.push('Alt');
+    
+    const key = e.key.toUpperCase();
+    if (!['CONTROL', 'SHIFT', 'ALT', 'META'].includes(key)) {
+      keys.push(key === ' ' ? 'Space' : key);
+    }
+    
+    if (keys.length > 1) {
+      const newShortcut = keys.join(' + ');
+      setShortcuts(prev => {
+        const updated = prev.map(s => 
+          s.id === shortcutId ? { ...s, keys: newShortcut } : s
+        );
+        localStorage.setItem('customShortcuts', JSON.stringify(updated));
+        return updated;
+      });
+      setEditingShortcut(null);
+    }
+  };
+
+  // 重置快捷键
+  const handleResetShortcuts = () => {
+    setShortcuts(defaultShortcuts);
+    localStorage.setItem('customShortcuts', JSON.stringify(defaultShortcuts));
+  };
 
   return (
     <PageContainer>
@@ -80,6 +250,10 @@ const SettingsPage: React.FC = () => {
             <Keyboard className="mr-1 h-4 w-4" />
             快捷键
           </TabsTrigger>
+          <TabsTrigger value="data">
+            <Database className="mr-1 h-4 w-4" />
+            数据管理
+          </TabsTrigger>
         </TabsList>
 
         {/* General */}
@@ -96,7 +270,7 @@ const SettingsPage: React.FC = () => {
                       key={opt.value}
                       variant={theme === opt.value ? 'default' : 'outline'}
                       className="flex-1"
-                      onClick={toggleTheme}
+                      onClick={() => setTheme(opt.value)}
                     >
                       <opt.icon className="mr-2 h-4 w-4" />
                       {opt.label}
@@ -246,23 +420,170 @@ const SettingsPage: React.FC = () => {
 
         {/* Shortcuts */}
         <TabsContent value="shortcuts">
-          <Card>
-            <CardContent className="p-0">
-              <div className="divide-y">
-                {shortcuts.map((s) => (
-                  <div
-                    key={s.keys}
-                    className="flex items-center justify-between px-6 py-3"
-                  >
-                    <span className="text-sm">{s.action}</span>
-                    <kbd className="rounded border bg-muted px-2 py-0.5 font-mono text-xs">
-                      {s.keys}
-                    </kbd>
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <p className="text-sm text-muted-foreground">
+                点击快捷键可自定义，按新的组合键完成修改
+              </p>
+              <Button variant="outline" size="sm" onClick={handleResetShortcuts}>
+                重置为默认
+              </Button>
+            </div>
+            <Card>
+              <CardContent className="p-0">
+                <div className="divide-y">
+                  {shortcuts.map((s) => (
+                    <div
+                      key={s.id}
+                      className="flex items-center justify-between px-6 py-3"
+                    >
+                      <span className="text-sm">{s.action}</span>
+                      {editingShortcut === s.id ? (
+                        <div
+                          className="rounded border-2 border-primary bg-muted px-3 py-1 font-mono text-xs cursor-pointer"
+                          onKeyDown={(e) => handleKeyDown(e, s.id)}
+                          tabIndex={0}
+                          autoFocus
+                        >
+                          按下新快捷键...
+                        </div>
+                      ) : (
+                        <kbd
+                          className="rounded border bg-muted px-2 py-0.5 font-mono text-xs cursor-pointer hover:bg-accent transition-colors"
+                          onClick={() => setEditingShortcut(s.id)}
+                          title="点击修改"
+                        >
+                          {s.keys}
+                        </kbd>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        {/* Data Management */}
+        <TabsContent value="data">
+          <div className="space-y-6">
+            {/* 备份 */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Download className="h-4 w-4" />
+                  导出备份
+                </CardTitle>
+                <CardDescription>
+                  将项目数据导出为JSON文件，用于备份或迁移
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {/* 状态提示 */}
+                {backupStatus === 'loading' && (
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <div className="animate-spin h-4 w-4 border-2 border-primary border-t-transparent rounded-full" />
+                    正在导出...
                   </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
+                )}
+                {backupStatus === 'success' && (
+                  <div className="flex items-center gap-2 text-sm text-green-600">
+                    <CheckCircle2 className="h-4 w-4" />
+                    导出成功！
+                  </div>
+                )}
+                {backupStatus === 'error' && (
+                  <div className="flex items-center gap-2 text-sm text-red-600">
+                    <AlertCircle className="h-4 w-4" />
+                    导出失败，请重试
+                  </div>
+                )}
+                
+                {/* 导出所有项目 */}
+                <Button onClick={handleBackupAll} disabled={backupStatus === 'loading'}>
+                  <Download className="mr-2 h-4 w-4" />
+                  导出所有项目
+                </Button>
+                
+                {/* 导出单个项目 */}
+                <div className="space-y-2">
+                  <Label>或导出单个项目</Label>
+                  <div className="flex flex-wrap gap-2">
+                    {projects.slice(0, 5).map((p) => (
+                      <Button
+                        key={p.id}
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleBackupProject(p.id)}
+                        disabled={backupStatus === 'loading'}
+                      >
+                        {p.name}
+                      </Button>
+                    ))}
+                    {projects.length > 5 && (
+                      <span className="text-sm text-muted-foreground self-center">
+                        +{projects.length - 5} 更多
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* 恢复 */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Upload className="h-4 w-4" />
+                  从备份恢复
+                </CardTitle>
+                <CardDescription>
+                  上传JSON备份文件，将创建新项目并恢复所有数据
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {/* 状态提示 */}
+                {restoreStatus === 'loading' && (
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <div className="animate-spin h-4 w-4 border-2 border-primary border-t-transparent rounded-full" />
+                    正在恢复...
+                  </div>
+                )}
+                {restoreStatus === 'success' && (
+                  <div className="flex items-start gap-2 text-sm text-green-600">
+                    <CheckCircle2 className="h-4 w-4 mt-0.5" />
+                    <span>{restoreMessage}</span>
+                  </div>
+                )}
+                {restoreStatus === 'error' && (
+                  <div className="flex items-start gap-2 text-sm text-red-600">
+                    <AlertCircle className="h-4 w-4 mt-0.5" />
+                    <span>{restoreMessage}</span>
+                  </div>
+                )}
+                
+                <input
+                  type="file"
+                  accept=".json"
+                  ref={fileInputRef}
+                  onChange={handleRestoreBackup}
+                  className="hidden"
+                />
+                <Button
+                  variant="outline"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={restoreStatus === 'loading'}
+                >
+                  <Upload className="mr-2 h-4 w-4" />
+                  选择备份文件
+                </Button>
+                
+                <p className="text-xs text-muted-foreground">
+                  支持 .json 格式的备份文件。恢复时会创建新项目，不会覆盖现有数据。
+                </p>
+              </CardContent>
+            </Card>
+          </div>
         </TabsContent>
       </Tabs>
     </PageContainer>

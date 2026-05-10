@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { versionAPI } from '@/api/content';
+import { versionAPI } from '@/api/versions';
 import type { VersionListItem, VersionListResponse } from '@/types';
 
 export function useVersionHistory() {

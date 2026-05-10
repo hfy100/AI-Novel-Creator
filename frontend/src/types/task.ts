@@ -38,6 +38,8 @@ export interface AiEditRequest {
   content: string;
   project_id: number;
   style?: string;
+  character_name?: string;
+  custom_instruction?: string;
 }
 
 export interface WorldbuildingGenerateRequest {
@@ -59,6 +61,23 @@ export interface CharacterDialogueRequest {
   character_id: number;
   situation: string;
   other_character_ids?: number[];
+  dialogue_history?: { character: string; dialogue: string }[];
+  world_setting?: string;
+}
+
+export interface RoleplaySceneRequest {
+  project_id: number;
+  character_ids: number[];
+  scenario: string;
+  direction?: string;
+  history?: { content: string }[];
+}
+
+export interface RoleplaySceneResponse {
+  status: string;
+  scene: string;
+  characters: string[];
+  model: string;
 }
 
 export interface NovelChapterResult {

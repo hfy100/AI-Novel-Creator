@@ -1,6 +1,5 @@
 import { useState, useCallback } from 'react';
-import { characterAPI } from '@/api/characters';
-import { characterGenAPI } from '@/api/tasks';
+import { characterAPI, characterGenAPI } from '@/api/characters';
 import { useProjectStore } from '@/stores/projectStore';
 import type { CharacterCreate, CharacterUpdate, CharacterGenerateRequest } from '@/types';
 
