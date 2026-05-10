@@ -2,10 +2,11 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-# 安装系统依赖
+# 安装系统依赖（含 gosu 用于权限切换）
 RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc \
     curl \
+    gosu \
     && rm -rf /var/lib/apt/lists/*
 
 # 创建数据目录
@@ -20,10 +21,21 @@ RUN pip install --no-cache-dir -r requirements.txt -i https://pypi.tuna.tsinghua
 # 复制应用代码
 COPY . .
 
+# 复制 entrypoint 脚本
+COPY entrypoint.sh /app/entrypoint.sh
+RUN chmod +x /app/entrypoint.sh
+
 # 健康检查脚本
 RUN echo '#!/bin/bash\n\
 curl -f http://localhost:8000/health || exit 1' > /app/healthcheck.sh && \
     chmod +x /app/healthcheck.sh
+
+# 创建非 root 用户并赋权
+RUN adduser --disabled-password --gecos '' appuser && \
+    chown -R appuser:appuser /app
+
+# 以 root 启动 entrypoint，由 entrypoint 修复 volume 权限后切换到 appuser
+ENTRYPOINT ["/app/entrypoint.sh"]
 
 # 暴露端口
 EXPOSE 8000

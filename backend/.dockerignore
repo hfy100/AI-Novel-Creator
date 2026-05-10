@@ -36,8 +36,11 @@ htmlcov
 *.md
 docs
 
-# Misc
+# Environment (never copy .env into Docker image)
+.env
 .env.local
 .env.*.local
+
+# Misc
 *.log
 *.tmp
