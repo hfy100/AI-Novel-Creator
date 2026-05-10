@@ -5,7 +5,7 @@
 - 当前版本：v1.1.0
 - 技术栈：
   - 后端：FastAPI + SQLAlchemy 2 + SQLite + Minimax API
-  - 前端：shadcn/ui + Tailwind CSS + Tiptap + React 18 + TypeScript + Zustand + Vite 4
+  - 前端：shadcn/ui + Tailwind CSS + Tiptap + React 18 + TypeScript + Zustand + Vite 5
 - 代码量：后端 ~4,500 行 Python（49文件）| 前端 ~6,000 行 TS/TSX（95文件）
 
 ## 关键架构决策（2026-05-06 优化后）
@@ -22,19 +22,27 @@
 - 项目管理 5、角色管理 6、章节管理 8、大纲管理 7、内容生成 5、AI辅助 8、导出 3、健康检查 2、内容编辑 1
 - 路由：projects, characters, chapters, outlines, content, ai_generation, export
 
-## 已知问题（2026-05-06 v2 审计）
+## 已知问题（2026-05-10 v4 更新 — P0+P1 完成）
 
-### 🔴 Critical（阻断性）
-- 16 个测试持续失败 2 个月零改善（conftest.py 存在重复代码：两套 db/client fixtures 定义）
+### ✅ 已修复（P0+P1 批次）
+- ~~16 个测试持续失败~~ → ContextManager 6 方法改为 async
+- ~~API 认证可禁用~~ → 删除 API_AUTH_ENABLED 开关
+- ~~App.tsx 混用 Ant Design~~ → 全面迁移至 shadcn/ui，antd 依赖已移除
+- ~~Vite 4.4.5 停止维护~~ → Vite 5.4.21，构建 2.54s（提速 31%）
+- ~~SSE 无自动重连~~ → 指数退避重连 + 断点续传
+- ~~main.py 447行过大~~ → 拆分为 8 模块，126 行
+- ~~TypeScript 编译错误~~ → tsconfig + 类型修复，0 errors
+- 当前测试：**123 passed, 0 failed** ✅
+- 当前构建：**Vite 5.4.21, TypeScript 0 errors** ✅
+
+### 🔴 Critical（剩余）
 - Docker 部署不可用：容器未运行，novel_creator.db 为 0 字节空文件，前端镜像缺失
 - Git 仓库未初始化
 
 ### 🟠 High
-- conftest.py L1-108 和 L109-168 重复定义 fixtures
-- 章节版本测试全红（4/4 test_chapter_versions 失败）
-- 导出端点 Unicode 编码错误（UnicodeEncodeError）
-- AI 生成端点项目不存在时返回 500 而非 404（2 个测试）
-- Agent 测试方法签名不匹配（2 个测试）
+- 导出端点 Unicode 编码错误 → **已验证已修复**
+- Agent 测试 deprecation warning（asyncio.get_event_loop）
+- AI 生成端点项目不存在时返回 404 已正常（测试通过）
 
 ### 🟡 Medium
 - Vite 4.4.5 停止维护，Windows 下构建脚本失败
