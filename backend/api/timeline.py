@@ -144,13 +144,13 @@ async def reorder_timeline_events(
         raise HTTPException(status_code=404, detail="项目不存在")
 
     try:
-        with db.begin_nested():
-            for item in request.items:
-                db_event = crud.timeline_crud.get(db, TimelineEvent, item.id)
-                if db_event and db_event.project_id == project_id:
-                    crud.timeline_crud.update(db, TimelineEvent, item.id, {"order": item.order})
-        db.commit()
-        return {"status": "success", "message": f"已更新 {len(request.items)} 个时间线事件的排序"}
+        updated = 0
+        for item in request.items:
+            db_event = crud.timeline_crud.get(db, TimelineEvent, item.id)
+            if db_event and db_event.project_id == project_id:
+                crud.timeline_crud.update(db, TimelineEvent, item.id, {"order": item.order})
+                updated += 1
+        return {"status": "success", "message": f"已更新 {updated} 个时间线事件的排序"}
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=f"排序更新失败: {str(e)}")

@@ -145,22 +145,19 @@ def test_delete_event_not_found(client):
 # 排序
 # ============================================================
 
-def test_reorder_events_success(client, db, sample_project):
-    """测试 reorder 逻辑 — 直接通过 CRUD 验证排序更新
-
-    注意：reorder 端点使用 begin_nested() + crud.update() (内含 commit)，
-    在 SQLite 内存 DB 中会产生事务冲突（生产环境同样存在此问题）。
-    此处直接通过 CRUD 测试排序逻辑的正确性。
-    """
+def test_reorder_events_success(client, sample_project):
+    """测试 reorder 端点 — 批量更新时间线事件排序"""
     r1 = _create_event(client, sample_project.id, title="事件1", order=1)
     r2 = _create_event(client, sample_project.id, title="事件2", order=2)
     id1, id2 = r1.json()["id"], r2.json()["id"]
 
-    from database import crud
-
-    # 直接通过 CRUD 更新排序（模拟 reorder 端点的核心逻辑）
-    crud.timeline_crud.update(db, TimelineEvent, id1, {"order": 2})
-    crud.timeline_crud.update(db, TimelineEvent, id2, {"order": 1})
+    # 通过 reorder 端点交换排序
+    resp = client.put(
+        f"/api/v1/projects/{sample_project.id}/timeline-events/reorder",
+        json={"items": [{"id": id1, "order": 2}, {"id": id2, "order": 1}]},
+    )
+    assert resp.status_code == 200
+    assert resp.json()["status"] == "success"
 
     # 验证排序结果
     list_resp = client.get(f"/api/v1/projects/{sample_project.id}/timeline-events")
