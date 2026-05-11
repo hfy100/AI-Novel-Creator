@@ -13,7 +13,7 @@ services:
       - DATABASE_URL=sqlite:///./data/novel_creator.db
       - DEBUG=${DEBUG:-false}
       - API_AUTH_ENABLED=${API_AUTH_ENABLED:-true}
-      - API_KEYS=${API_KEYS:?ERROR: API_KEYS must be set with a secure random key}
+      - API_KEYS=${API_KEYS:?API_KEYS_required}
       - LOG_LEVEL=${LOG_LEVEL:-INFO}
     volumes:
       - backend_data:/app/data
@@ -46,13 +46,13 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        - VITE_API_KEY=${API_KEYS:?ERROR: API_KEYS must be set with a secure random key}
+        - VITE_API_KEY=${API_KEYS:?API_KEYS_required}
         - VITE_API_BASE_URL=
     container_name: novel-creator-frontend
     ports:
       - "3000:80"
     environment:
-      - API_PROXY_KEY=${API_KEYS:?ERROR: API_KEYS must be set with a secure random key}
+      - API_PROXY_KEY=${API_KEYS:?API_KEYS_required}
     depends_on:
       backend:
         condition: service_healthy
@@ -104,7 +104,7 @@ services:
       - "3001:3000"
     environment:
       - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
-      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD must be set}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:?GRAFANA_password_required}
     volumes:
       - grafana_data:/var/lib/grafana
       - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
